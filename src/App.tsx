@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Navbar } from './components/Navbar';
+import { MobileMenu } from './components/MobileMenu';
+import { Hero } from './components/Hero';
+import { TrustStrip } from './components/TrustStrip';
+import { AboutSection } from './components/AboutSection';
+import { CurtainSimulator } from './components/CurtainSimulator';
+import { BunkExplorer } from './components/BunkExplorer';
+import { BunkFloorplan } from './components/BunkFloorplan';
+import { PhotoGallery } from './components/PhotoGallery';
+import { Amenities } from './components/Amenities';
+import { ValueComparison } from './components/ValueComparison';
+import { TransitGuide } from './components/TransitGuide';
+import { WalkabilityRadar } from './components/WalkabilityRadar';
+import { PackingChecklist } from './components/PackingChecklist';
+import { ExperienceSection } from './components/ExperienceSection';
+import { NeighborhoodPulse } from './components/NeighborhoodPulse';
+import { LocationSection } from './components/LocationSection';
+import { FaqSection } from './components/FaqSection';
+import { BookingForm } from './components/BookingForm';
+import { FinalCTA } from './components/FinalCTA';
+import { Footer } from './components/Footer';
+import { WhatsAppButton } from './components/WhatsAppButton';
+import { LiveBookingBeacon } from './components/LiveBookingBeacon';
+
+export function App() {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-[#F7F4EC] text-[#1C2923] flex flex-col font-sans selection:bg-[#123B2A] selection:text-[#F7F4EC]">
+      {/* Top Header & Navigation with Soundscape & Live Clock */}
+      <Navbar
+        isMobileMenuOpen={isMobileMenuOpen}
+        onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+      />
+
+      {/* Mobile Drawer Navigation */}
+      <MobileMenu
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+      />
+
+      {/* Main Page Storytelling Architecture */}
+      <main className="flex-1">
+        {/* 1. Cinematic Hero with Altitude, IST Clock, and Live Availability */}
+        <Hero />
+
+        {/* 2. Value & Trust Strip */}
+        <TrustStrip />
+
+        {/* 3. About & Story Section */}
+        <AboutSection />
+
+        {/* 4. [SHOWSTOPPER] Interactive Drag-to-Slide Privacy Curtain Simulator */}
+        <div id="curtain-simulator">
+          <CurtainSimulator />
+        </div>
+
+        {/* 5. [INTERACTIVE] Bunk Sanctuary Tour with 5 Clickable Hotspots */}
+        <BunkExplorer />
+
+        {/* 6. [ARCHITECTURAL] Interactive 2D Bunk Pod Floorplan */}
+        <BunkFloorplan />
+
+        {/* 7. Photo Story & Asymmetric Magazine Mosaic */}
+        <PhotoGallery />
+
+        {/* 8. Curated Amenities with Typographic Watermarks & Micro-Simulators */}
+        <Amenities />
+
+        {/* 9. [PERSPECTIVE] Honest Shillong Value Comparison Matrix */}
+        <div id="value-comparison">
+          <ValueComparison />
+        </div>
+
+        {/* 10. [TRANSIT WISDOM] Mountain Transit Guide & Police Bazar Math */}
+        <TransitGuide />
+
+        {/* 11. [PROXIMITY RADAR] Police Bazar Walkability & Distance Radar */}
+        <WalkabilityRadar />
+
+        {/* 12. [TRAVELER UTILITY] Shillong & Dormitory Packing Checklist */}
+        <PackingChecklist />
+
+        {/* 13. Shillong Destination Experience */}
+        <ExperienceSection />
+
+        {/* 14. 24 Hours with The Shasti's as Your Strategic Base */}
+        <NeighborhoodPulse />
+
+        {/* 15. Location, Hours, Coordinates & Map */}
+        <LocationSection />
+
+        {/* 16. [HONEST CLARIFICATIONS] Searchable FAQ & Direct Host Accordion */}
+        <FaqSection />
+
+        {/* 17. WhatsApp Direct Booking Engine with Instant QR & Bunk Selector */}
+        <BookingForm />
+
+        {/* 18. Final Call-to-Action */}
+        <FinalCTA />
+      </main>
+
+      {/* 19. Boutique Minimal Footer */}
+      <Footer />
+
+      {/* 20. Live Booking Activity Toast Beacon (Bottom-Left) */}
+      <LiveBookingBeacon />
+
+      {/* 21. Floating WhatsApp Concierge Button (Bottom-Right) */}
+      <WhatsAppButton />
+    </div>
+  );
+}
+
+export default App;
