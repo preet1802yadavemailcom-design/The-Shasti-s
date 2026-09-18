@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Menu, X, ArrowUpRight, Clock } from 'lucide-react';
 import { Soundscape } from './Soundscape';
 
@@ -80,6 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
                 { label: 'Stay', href: '#about' },
                 { label: 'Curtain Pods', href: '#curtain-simulator' },
                 { label: 'Amenities', href: '#amenities' },
+                { label: 'Trip Math', href: '#budget-calculator' },
                 { label: 'Why Shasti’s', href: '#value-comparison' },
                 { label: 'Location', href: '#location' },
               ].map((link) => (
@@ -112,8 +113,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
 
           {/* Right Action: Soundscape & Rate & Book Now Button */}
           <div className="hidden sm:flex items-center space-x-3">
-            {/* Ambient Soundscape Toggle */}
-            <Soundscape />
+            {/* Ambient Soundscape Toggle with Mode Presets */}
+            <Soundscape isScrolled={isScrolled} />
 
             <div
               className={`text-xs px-3 py-1.5 rounded-full border transition-all duration-200 font-medium ${
@@ -136,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
 
           {/* Mobile Right Controls: Soundscape + Rate Pill + Hamburger */}
           <div className="flex sm:hidden items-center space-x-2">
-            <Soundscape />
+            <Soundscape isScrolled={isScrolled} />
 
             <a
               href="#booking"

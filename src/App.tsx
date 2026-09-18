@@ -20,6 +20,9 @@ import { FaqSection } from './components/FaqSection';
 import { BookingForm } from './components/BookingForm';
 import { FinalCTA } from './components/FinalCTA';
 import { Footer } from './components/Footer';
+import { TripCostCalculator } from './components/TripCostCalculator';
+import { HostSanctuary } from './components/HostSanctuary';
+import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { LiveBookingBeacon } from './components/LiveBookingBeacon';
 
@@ -76,39 +79,48 @@ export function App() {
         {/* 10. [TRANSIT WISDOM] Mountain Transit Guide & Police Bazar Math */}
         <TransitGuide />
 
-        {/* 11. [PROXIMITY RADAR] Police Bazar Walkability & Distance Radar */}
+        {/* 11. [INTERACTIVE ECONOMICS] Shillong Trip Budget & Savings Calculator */}
+        <TripCostCalculator />
+
+        {/* 12. [PROXIMITY RADAR] Police Bazar Walkability & Distance Radar */}
         <WalkabilityRadar />
 
-        {/* 12. [TRAVELER UTILITY] Shillong & Dormitory Packing Checklist */}
+        {/* 13. [TRAVELER UTILITY] Shillong & Dormitory Packing Checklist */}
         <PackingChecklist />
 
-        {/* 13. Shillong Destination Experience */}
+        {/* 14. Shillong Destination Experience */}
         <ExperienceSection />
 
-        {/* 14. 24 Hours with The Shasti's as Your Strategic Base */}
+        {/* 15. 24 Hours with The Shasti's as Your Strategic Base */}
         <NeighborhoodPulse />
 
-        {/* 15. Location, Hours, Coordinates & Map */}
+        {/* 16. Location, Hours, Coordinates & Map */}
         <LocationSection />
 
-        {/* 16. [HONEST CLARIFICATIONS] Searchable FAQ & Direct Host Accordion */}
+        {/* 17. [HONEST CLARIFICATIONS] Searchable FAQ & Direct Host Accordion */}
         <FaqSection />
 
-        {/* 17. WhatsApp Direct Booking Engine with Instant QR & Bunk Selector */}
+        {/* 18. [MOUNTAIN GUARANTEES] 4 Host Commitments & Quiet Zone */}
+        <HostSanctuary />
+
+        {/* 19. WhatsApp Direct Booking Engine with Instant QR & Bunk Selector */}
         <BookingForm />
 
-        {/* 18. Final Call-to-Action */}
+        {/* 20. Final Call-to-Action */}
         <FinalCTA />
       </main>
 
-      {/* 19. Boutique Minimal Footer */}
+      {/* 21. Boutique Minimal Footer */}
       <Footer />
 
-      {/* 20. Live Booking Activity Toast Beacon (Bottom-Left) */}
+      {/* 22. Live Booking Activity Toast Beacon (Bottom-Left) */}
       <LiveBookingBeacon />
 
-      {/* 21. Floating WhatsApp Concierge Button (Bottom-Right) */}
+      {/* 23. Floating WhatsApp Concierge Button (Bottom-Right) */}
       <WhatsAppButton />
+
+      {/* 24. [FAST TRAVEL HUD] Keyboard Shortcuts & Quick Nav Dialog */}
+      <KeyboardShortcutsModal />
     </div>
   );
 }

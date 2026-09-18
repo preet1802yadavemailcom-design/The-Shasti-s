@@ -1,4 +1,4 @@
-﻿import React, { useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { X, ArrowUpRight, Phone, MessageSquare, MapPin } from 'lucide-react';
 import { BUSINESS_INFO, generateQuickWhatsAppUrl } from '../data/businessData';
 
@@ -82,19 +82,23 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose }) => {
           <nav className="mt-6 flex flex-col space-y-1">
             {[
               { label: 'Stay & Story', href: '#about' },
-              { label: 'Photo Gallery', href: '#gallery' },
-              { label: 'Amenities', href: '#amenities' },
-              { label: 'Shillong Experience', href: '#experience' },
+              { label: 'Privacy Pods & Lamp', href: '#curtain-simulator' },
+              { label: '2D Pod Floorplan', href: '#bunk-floorplan' },
+              { label: 'Amenities & Shower', href: '#amenities' },
+              { label: 'Trip Budget Math', href: '#budget-calculator' },
+              { label: 'Host Guarantees', href: '#host-commitments' },
+              { label: 'Transit & Walkability', href: '#transit-guide' },
               { label: 'Location & Map', href: '#location' },
+              { label: 'Direct Host FAQ', href: '#faq' },
             ].map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 onClick={onClose}
-                className="py-3 px-3 rounded text-base font-medium text-[#1C2923] hover:text-[#123B2A] hover:bg-[#123B2A]/5 transition-colors flex items-center justify-between"
+                className="py-2.5 px-3 rounded text-sm font-medium text-[#1C2923] hover:text-[#123B2A] hover:bg-[#123B2A]/5 transition-colors flex items-center justify-between"
               >
                 {link.label}
-                <ArrowUpRight className="w-4 h-4 text-[#C89A3D]" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#C89A3D]" />
               </a>
             ))}
           </nav>
