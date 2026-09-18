@@ -75,7 +75,7 @@ export const LiveBookingBeacon: React.FC = () => {
   return (
     <aside
       aria-label="Recent booking updates"
-      className="fixed bottom-6 left-6 z-40 max-w-xs sm:max-w-sm pointer-events-auto animate-in fade-in slide-in-from-bottom-4 duration-300"
+      className="fixed bottom-20 left-3 sm:bottom-6 sm:left-6 z-40 max-w-[calc(100vw-24px)] sm:max-w-sm pointer-events-auto animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
       <div className="p-3.5 rounded-2xl bg-[#0A241A]/95 text-[#F7F4EC] backdrop-blur-md border border-[#C89A3D]/40 shadow-2xl flex items-start gap-3">
         <div className="w-9 h-9 rounded-xl bg-[#123B2A] border border-[#C89A3D]/30 flex items-center justify-center text-lg shrink-0 shadow-inner">

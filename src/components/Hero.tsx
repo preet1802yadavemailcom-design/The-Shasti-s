@@ -63,17 +63,17 @@ export const Hero: React.FC = () => {
             variants={itemVariants}
             className="flex flex-wrap items-center justify-center gap-2 mb-6 sm:mb-8"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F7F4EC]/10 backdrop-blur-md border border-[#F7F4EC]/20 text-[#F7F4EC]">
+            <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#F7F4EC]/10 backdrop-blur-md border border-[#F7F4EC]/20 text-[#F7F4EC]">
               <Compass className="w-3.5 h-3.5 text-[#C89A3D]" />
-              <span className="text-[10px] sm:text-xs tracking-[0.22em] uppercase font-semibold">
+              <span className="text-[10px] sm:text-xs tracking-wider sm:tracking-[0.22em] uppercase font-semibold">
                 25.5788° N, 91.8833° E &bull; Alt 1,525m
               </span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#C89A3D]/20 backdrop-blur-md border border-[#C89A3D]/30 text-[#C89A3D]">
+            <div className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#C89A3D]/20 backdrop-blur-md border border-[#C89A3D]/30 text-[#C89A3D]">
               <CloudFog className="w-3.5 h-3.5" />
               <span className="text-[10px] sm:text-xs tracking-wider uppercase font-medium">
-                16°C &bull; Pine Mist &bull; AQI 18 (Pristine)
+                16°C &bull; Pine Mist &bull; AQI 18
               </span>
             </div>
           </motion.div>
@@ -81,7 +81,7 @@ export const Hero: React.FC = () => {
           {/* Large Headline (Editorial Serif) */}
           <motion.h1
             variants={itemVariants}
-            className="font-serif text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-medium tracking-tight text-[#F7F4EC] leading-[1.04] mb-6"
+            className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-medium tracking-tight text-[#F7F4EC] leading-[1.04] mb-6"
           >
             The Shasti&apos;s
             <span className="block italic font-normal text-[#F7F4EC]/95 tracking-normal">

@@ -76,8 +76,14 @@ export const ValueComparison: React.FC = () => {
           </p>
         </div>
 
+        {/* Mobile Horizontal Scroll Cue */}
+        <div className="sm:hidden text-[11px] text-[#4F5E56] text-center mb-3 font-mono flex items-center justify-center gap-1.5 bg-[#123B2A]/5 py-1.5 px-3 rounded-full mx-auto w-fit border border-[#123B2A]/10">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#C89A3D] animate-ping" />
+          <span>Swipe table horizontally &rarr;</span>
+        </div>
+
         {/* Comparison Table Container */}
-        <div className="overflow-x-auto pb-4">
+        <div className="overflow-x-auto pb-4 rounded-xl -mx-4 px-4 sm:mx-0 sm:px-0">
           <table className="w-full text-left border-collapse min-w-[640px]">
             <thead>
               <tr className="border-b-2 border-[#123B2A]/20">

@@ -141,14 +141,14 @@ export const CurtainSimulator: React.FC = () => {
             )}
             
             {/* Open Interior Information Overlay */}
-            <div className="absolute top-6 left-6 max-w-xs p-4 rounded-xl bg-[#071912]/85 backdrop-blur-md border border-[#F7F4EC]/15 text-[#F7F4EC]">
-              <div className="flex items-center gap-1.5 text-[#C89A3D] text-xs font-bold uppercase tracking-wider mb-1">
-                <Sun className="w-4 h-4" />
+            <div className="absolute top-3 left-3 sm:top-6 sm:left-6 max-w-[190px] sm:max-w-xs p-2.5 sm:p-4 rounded-xl bg-[#071912]/85 backdrop-blur-md border border-[#F7F4EC]/15 text-[#F7F4EC]">
+              <div className="flex items-center gap-1.5 text-[#C89A3D] text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">
+                <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>Interior View &bull; {isLampOn ? 'Lamp Lit' : 'Night Dark'}</span>
               </div>
-              <h3 className="font-serif text-lg font-bold">Personal Bunk Comfort</h3>
-              <p className="text-xs text-[#F7F4EC]/80 font-light mt-1">
-                Sanitized bedding, individual charging plug, warm quilt, and personal reading light.
+              <h3 className="font-serif text-sm sm:text-lg font-bold">Personal Comfort</h3>
+              <p className="text-[10px] sm:text-xs text-[#F7F4EC]/80 font-light mt-0.5 sm:mt-1 line-clamp-2 sm:line-clamp-none">
+                Sanitized bedding, charging socket, warm quilt, and reading light.
               </p>
             </div>
           </div>
@@ -167,19 +167,18 @@ export const CurtainSimulator: React.FC = () => {
             <div className="absolute inset-0 bg-[#071912]/60 mix-blend-multiply" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-black/40" />
 
-
-              {/* Curtain Closed Overlay */}
-              <div className="absolute top-6 right-6 max-w-xs p-4 rounded-xl bg-[#0A241A]/90 backdrop-blur-md border border-[#C89A3D]/30 text-[#F7F4EC] text-right">
-                <div className="flex items-center justify-end gap-1.5 text-[#C89A3D] text-xs font-bold uppercase tracking-wider mb-1">
-                  <span>Blackout Pod &bull; Closed</span>
-                  <Moon className="w-4 h-4" />
-                </div>
-                <h3 className="font-serif text-lg font-bold">Total Private Solitude</h3>
-                <p className="text-xs text-[#F7F4EC]/80 font-light mt-1">
-                  Complete visual blackout. Sleep, read, or relax with 100% personal discretion.
-                </p>
+            {/* Curtain Closed Overlay */}
+            <div className="absolute top-3 right-3 sm:top-6 sm:right-6 max-w-[190px] sm:max-w-xs p-2.5 sm:p-4 rounded-xl bg-[#0A241A]/90 backdrop-blur-md border border-[#C89A3D]/30 text-[#F7F4EC] text-right">
+              <div className="flex items-center justify-end gap-1.5 text-[#C89A3D] text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">
+                <span>Blackout Pod</span>
+                <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
+              <h3 className="font-serif text-sm sm:text-lg font-bold">Total Solitude</h3>
+              <p className="text-[10px] sm:text-xs text-[#F7F4EC]/80 font-light mt-0.5 sm:mt-1 line-clamp-2 sm:line-clamp-none">
+                Complete visual blackout. Sleep or relax with 100% personal privacy.
+              </p>
             </div>
+          </div>
 
 
           {/* Vertical Brass Divider Bar & Draggable Handle */}
@@ -201,10 +200,10 @@ export const CurtainSimulator: React.FC = () => {
           </div>
 
           {/* Real-time Status Badge Bottom-Center */}
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-[#071912]/90 backdrop-blur-md border border-[#C89A3D]/40 text-[#F7F4EC] text-xs font-medium flex items-center gap-2 shadow-lg">
-            <Lock className="w-3.5 h-3.5 text-[#C89A3D]" />
+          <div className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-[#071912]/90 backdrop-blur-md border border-[#C89A3D]/40 text-[#F7F4EC] text-[11px] sm:text-xs font-medium flex items-center gap-1.5 sm:gap-2 shadow-lg whitespace-nowrap">
+            <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C89A3D]" />
             <span>Curtain Enclosed: <strong>{Math.round(sliderPosition)}%</strong></span>
-            <span className="text-[#C89A3D]">&bull; ₹500/night Standard</span>
+            <span className="hidden sm:inline text-[#C89A3D]">&bull; ₹500/night Standard</span>
           </div>
         </div>
 
