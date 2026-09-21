@@ -1,10 +1,29 @@
-import React, { useState } from 'react';
-import { MessageSquare, Calendar, User, Phone, AlertCircle, ArrowUpRight, CheckCircle2, QrCode, Copy, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { 
+  MessageSquare, 
+  Calendar, 
+  User, 
+  Phone, 
+  AlertCircle, 
+  ArrowUpRight, 
+  CheckCircle2, 
+  QrCode, 
+  Copy, 
+  Check,
+  Globe,
+  Receipt,
+  Sparkles,
+  X
+} from 'lucide-react';
 import { BUSINESS_INFO } from '../data/businessData';
 import type { BookingFormData } from '../types';
-
+import { useDorm } from '../context/useDorm';
+import { ReceiptModal } from './ReceiptModal';
+import type { BookingReceipt } from '../types/dorm';
 
 export const BookingForm: React.FC = () => {
+  const { state, bookViaWebsite, broadcastRoomSearch } = useDorm();
+
   // Helper to get today string formatted YYYY-MM-DD
   const getTodayString = () => {
     const d = new Date();
@@ -33,6 +52,12 @@ export const BookingForm: React.FC = () => {
     };
   };
 
+  const [bookingMode, setBookingMode] = useState<'website' | 'whatsapp'>('website');
+  const [activeReceipt, setActiveReceipt] = useState<BookingReceipt | null>(null);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [showWelcome, setShowWelcome] = useState(true);
+
   const [formData, setFormData] = useState<BookingFormData>({
     fullName: '',
     phone: '',
@@ -47,6 +72,16 @@ export const BookingForm: React.FC = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [showQrCode, setShowQrCode] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
+
+  // Broadcast visitor room searches to host console
+  useEffect(() => {
+    broadcastRoomSearch({
+      action: `Searching ${formData.guests} bed(s) · ${formData.checkInDate}`,
+      guests: formData.guests,
+      checkIn: formData.checkInDate,
+      checkOut: formData.checkOutDate,
+    });
+  }, [formData.guests, formData.checkInDate, formData.checkOutDate, broadcastRoomSearch]);
 
   // Validate form
   const validate = (): boolean => {
@@ -133,7 +168,28 @@ export const BookingForm: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (validate()) {
+    setBookingError(null);
+    if (!validate()) return;
+
+    if (bookingMode === 'website') {
+      const res = bookViaWebsite({
+        guestName: formData.fullName,
+        phone: formData.phone,
+        checkIn: formData.checkInDate,
+        checkOut: formData.checkOutDate,
+        members: formData.guests,
+        bunkPreference,
+        notes: formData.message,
+      });
+
+      if (res.success && res.receipt) {
+        setActiveReceipt(res.receipt);
+        setShowReceiptModal(true);
+        setIsSubmitted(true);
+      } else {
+        setBookingError(res.error || 'All bunks are currently reserved for tonight. Please contact our host directly on WhatsApp.');
+      }
+    } else {
       setIsSubmitted(true);
       window.open(currentWhatsAppUrl, '_blank', 'noopener,noreferrer');
     }
@@ -174,7 +230,7 @@ export const BookingForm: React.FC = () => {
   };
 
   return (
-    <section id="booking" className="py-20 sm:py-28 bg-[#ECE7DA]/80 relative" aria-label="WhatsApp Booking Section">
+    <section id="booking" className="py-20 sm:py-28 bg-[#ECE7DA]/80 relative" aria-label="Reservation & Booking Section">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
@@ -182,15 +238,15 @@ export const BookingForm: React.FC = () => {
           <div className="inline-flex items-center gap-2 mb-3">
             <span className="w-1.5 h-1.5 rounded-full bg-[#C89A3D]" />
             <span className="text-xs uppercase tracking-[0.25em] font-semibold text-[#123B2A]">
-              Direct WhatsApp Concierge
+              Dual Booking Engine &bull; Instant Web &bull; WhatsApp
             </span>
           </div>
           <h2 className="font-serif text-3xl sm:text-5xl md:text-6xl font-medium tracking-tight text-[#0A241A] leading-[1.12]">
             Reserve your stay <br className="hidden sm:inline" />
-            <span className="italic font-light">via WhatsApp.</span>
+            <span className="italic font-light">with instant receipt.</span>
           </h2>
           <p className="text-sm sm:text-base text-[#4F5E56] mt-3 max-w-xl mx-auto font-normal leading-relaxed">
-            Fill in your stay details below. Send the pre-filled message directly to The Shasti&apos;s or scan the dynamic QR code with your phone camera.
+            Choose direct instant web booking to generate your verified tourist receipt immediately, or connect 1-on-1 with our host on WhatsApp. Flat ₹{state.pricePerNight || 500}/night.
           </p>
 
           {/* Quick Date Presets */}
@@ -199,21 +255,21 @@ export const BookingForm: React.FC = () => {
             <button
               type="button"
               onClick={() => applyPreset('tonight')}
-              className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#F7F4EC] text-[#123B2A] border border-[#123B2A]/20 hover:bg-[#123B2A] hover:text-[#F7F4EC] transition-all duration-150 shadow-xs"
+              className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#F7F4EC] text-[#123B2A] border border-[#123B2A]/20 hover:bg-[#123B2A] hover:text-[#F7F4EC] transition-all duration-150 shadow-xs cursor-pointer"
             >
               Tonight (1 Night)
             </button>
             <button
               type="button"
               onClick={() => applyPreset('tomorrow')}
-              className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#F7F4EC] text-[#123B2A] border border-[#123B2A]/20 hover:bg-[#123B2A] hover:text-[#F7F4EC] transition-all duration-150 shadow-xs"
+              className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#F7F4EC] text-[#123B2A] border border-[#123B2A]/20 hover:bg-[#123B2A] hover:text-[#F7F4EC] transition-all duration-150 shadow-xs cursor-pointer"
             >
               Tomorrow (1 Night)
             </button>
             <button
               type="button"
               onClick={() => applyPreset('weekend')}
-              className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#F7F4EC] text-[#123B2A] border border-[#123B2A]/20 hover:bg-[#123B2A] hover:text-[#F7F4EC] transition-all duration-150 shadow-xs"
+              className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#F7F4EC] text-[#123B2A] border border-[#123B2A]/20 hover:bg-[#123B2A] hover:text-[#F7F4EC] transition-all duration-150 shadow-xs cursor-pointer"
             >
               This Weekend (Fri–Sun)
             </button>
@@ -226,6 +282,82 @@ export const BookingForm: React.FC = () => {
             
             {/* Booking Form (Left / Main) */}
             <div className="lg:col-span-7 bg-[#F7F4EC] rounded-2xl p-6 sm:p-8 border border-[#123B2A]/15 shadow-xl">
+              
+              {/* Warm Welcome Message Banner */}
+              {showWelcome && (
+                <div className="mb-6 p-4 rounded-xl bg-[#0A241A] text-[#F7F4EC] border border-[#C89A3D]/40 shadow-md relative">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-[#C89A3D]/20 text-[#C89A3D] shrink-0 mt-0.5">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div className="pr-6">
+                      <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#C89A3D] font-bold">
+                        Khublei Shibun &bull; Welcome to Shillong
+                      </div>
+                      <h3 className="font-serif text-sm sm:text-base font-bold text-[#F7F4EC] mt-0.5">
+                        Welcome to The Shasti&apos;s Dormitory!
+                      </h3>
+                      <p className="text-[11px] text-[#F7F4EC]/80 mt-1 leading-relaxed">
+                        Whether arriving from Guwahati sumos or returning from Cherrapunji&apos;s living root bridges, our sanitized quilts, 42&deg;C hot geysers, and quiet curtained pods are ready. Book online below for an immediate official receipt or connect on WhatsApp.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setShowWelcome(false)}
+                      type="button"
+                      className="absolute top-3 right-3 text-[#F7F4EC]/60 hover:text-[#F7F4EC] transition-colors p-1 cursor-pointer"
+                      aria-label="Dismiss welcome note"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Dual Booking Mode Switcher */}
+              <div className="grid grid-cols-2 gap-2 p-1.5 bg-[#ECE7DA] rounded-xl border border-[#123B2A]/15 mb-6">
+                <button
+                  type="button"
+                  onClick={() => setBookingMode('website')}
+                  className={`py-2.5 px-3 rounded-lg text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    bookingMode === 'website'
+                      ? 'bg-[#123B2A] text-[#F7F4EC] shadow-md ring-2 ring-[#C89A3D]'
+                      : 'text-[#4F5E56] hover:text-[#123B2A]'
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5 text-[#C89A3D]" />
+                  <span>Instant Web Receipt</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBookingMode('whatsapp')}
+                  className={`py-2.5 px-3 rounded-lg text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    bookingMode === 'whatsapp'
+                      ? 'bg-[#0F6030] text-[#F7F4EC] shadow-md ring-2 ring-[#25D366]'
+                      : 'text-[#4F5E56] hover:text-[#0F6030]'
+                  }`}
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
+                  <span>WhatsApp Concierge</span>
+                </button>
+              </div>
+
+              {bookingError && (
+                <div className="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                    <span>{bookingError}</span>
+                  </div>
+                  <a
+                    href={currentWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold underline shrink-0 hover:text-red-900"
+                  >
+                    Open WhatsApp
+                  </a>
+                </div>
+              )}
+
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
                 
                 {/* Full Name */}
@@ -439,27 +571,76 @@ export const BookingForm: React.FC = () => {
 
                 {/* Submit Action Buttons */}
                 <div className="space-y-2.5 pt-2">
-                  <button
-                    type="submit"
-                    className="w-full py-4 px-6 rounded-lg bg-[#0F6030] hover:bg-[#0A4723] text-[#F7F4EC] text-xs uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2.5 transition-all duration-200 shadow-lg hover:shadow-xl active:scale-[0.99] focus:outline-none"
-                  >
-                    <MessageSquare className="w-4 h-4 text-[#25D366]" />
-                    <span>Send Booking Request on WhatsApp</span>
-                    <ArrowUpRight className="w-4 h-4 text-[#F7F4EC]" />
-                  </button>
+                  {bookingMode === 'website' ? (
+                    <>
+                      <button
+                        type="submit"
+                        className="w-full py-4 px-6 rounded-lg bg-[#123B2A] hover:bg-[#0A241A] text-[#F7F4EC] text-xs uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2.5 transition-all duration-200 shadow-lg hover:shadow-xl active:scale-[0.99] focus:outline-none cursor-pointer"
+                      >
+                        <Receipt className="w-4 h-4 text-[#C89A3D]" />
+                        <span>Confirm Booking &amp; Generate Instant Receipt</span>
+                        <ArrowUpRight className="w-4 h-4 text-[#C89A3D]" />
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowQrCode(!showQrCode)}
-                    className="w-full py-2.5 px-4 rounded-lg bg-transparent text-[#123B2A] border border-[#123B2A]/20 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-[#123B2A]/5 transition-colors"
-                  >
-                    <QrCode className="w-4 h-4 text-[#C89A3D]" />
-                    <span>{showQrCode ? 'Hide Phone QR Code' : 'Scan with Mobile Phone Camera (Desktop QR)'}</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookingMode('whatsapp');
+                          if (validate()) {
+                            window.open(currentWhatsAppUrl, '_blank', 'noopener,noreferrer');
+                          }
+                        }}
+                        className="w-full py-2.5 px-4 rounded-lg bg-transparent text-[#0F6030] border border-[#0F6030]/30 hover:bg-[#0F6030]/10 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
+                        <span>Or Reserve via WhatsApp Directly</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="submit"
+                        className="w-full py-4 px-6 rounded-lg bg-[#0F6030] hover:bg-[#0A4723] text-[#F7F4EC] text-xs uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2.5 transition-all duration-200 shadow-lg hover:shadow-xl active:scale-[0.99] focus:outline-none cursor-pointer"
+                      >
+                        <MessageSquare className="w-4 h-4 text-[#25D366]" />
+                        <span>Send Booking Request on WhatsApp</span>
+                        <ArrowUpRight className="w-4 h-4 text-[#F7F4EC]" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowQrCode(!showQrCode)}
+                        className="w-full py-2.5 px-4 rounded-lg bg-transparent text-[#123B2A] border border-[#123B2A]/20 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-[#123B2A]/5 transition-colors cursor-pointer"
+                      >
+                        <QrCode className="w-4 h-4 text-[#C89A3D]" />
+                        <span>{showQrCode ? 'Hide Phone QR Code' : 'Scan with Mobile Phone Camera (Desktop QR)'}</span>
+                      </button>
+                    </>
+                  )}
                 </div>
 
-                {/* Submitted Notice */}
-                {isSubmitted && (
+                {/* Active Receipt Notice Card */}
+                {activeReceipt && (
+                  <div className="p-4 rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 flex items-center justify-between gap-3 text-xs text-[#0F6030]">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-5 h-5 shrink-0 text-[#0F6030]" />
+                      <div>
+                        <div className="font-bold text-[#0A241A]">Booking Confirmed! Folio: {activeReceipt.receiptNumber}</div>
+                        <div className="text-[11px] text-[#4F5E56]">Official tourist register receipt generated.</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowReceiptModal(true)}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#123B2A] text-[#F7F4EC] font-semibold text-xs hover:bg-[#0A241A] transition-colors cursor-pointer shrink-0"
+                    >
+                      View Receipt 🧾
+                    </button>
+                  </div>
+                )}
+
+                {/* Submitted WhatsApp Notice */}
+                {isSubmitted && bookingMode === 'whatsapp' && (
                   <div className="p-3.5 rounded-lg bg-[#25D366]/15 border border-[#25D366]/40 flex items-center gap-2.5 text-xs text-[#0F6030] font-medium animate-in fade-in">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-[#0F6030]" />
                     <span>WhatsApp opened in a new tab. Please press send to transmit your reservation request!</span>
@@ -469,7 +650,9 @@ export const BookingForm: React.FC = () => {
                 {/* Required Disclaimer */}
                 <div className="p-3 rounded bg-[#ECE7DA]/60 border border-[#123B2A]/10 text-center">
                   <p className="text-xs text-[#4F5E56] leading-relaxed">
-                    &ldquo;WhatsApp will open with your booking request. Availability will be confirmed by The Shasti&apos;s.&rdquo;
+                    {bookingMode === 'website' 
+                      ? 'Instant confirmed booking with downloadable Sadar PS compliant receipt. Pay upon check-in.'
+                      : 'WhatsApp will open with your booking request. Availability will be confirmed by The Shasti\'s.'}
                   </p>
                 </div>
               </form>
@@ -573,6 +756,13 @@ export const BookingForm: React.FC = () => {
         </div>
 
       </div>
+
+      {/* Official Printable & WhatsApp Receipt Modal */}
+      <ReceiptModal
+        receipt={activeReceipt}
+        isOpen={showReceiptModal}
+        onClose={() => setShowReceiptModal(false)}
+      />
     </section>
   );
 };

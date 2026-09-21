@@ -3,13 +3,16 @@ import type {
   DormState, 
   BunkStatus, 
   SectionVisibilityMap, 
-  AnnouncementNotice 
+  AnnouncementNotice,
+  BookingReceipt,
+  RoomFinderVisitor
 } from '../types/dorm';
 import type { GalleryPhoto } from '../types';
 
 export interface DormContextType {
   state: DormState;
   isAuthenticated: boolean;
+  roomFinders: RoomFinderVisitor[];
   login: (email: string, password: string) => { success: boolean; error?: string };
   logout: () => void;
   changePassword: (currentPassword: string, newPassword: string) => { success: boolean; error?: string };
@@ -27,6 +30,17 @@ export interface DormContextType {
   resetPhotos: () => void;
   updatePricePerNight: (price: number) => void;
   resetToDefaults: () => void;
+  bookViaWebsite: (bookingData: { 
+    guestName: string; 
+    phone: string; 
+    checkIn: string; 
+    checkOut: string; 
+    members: number; 
+    bunkPreference: 'lower' | 'upper' | 'any'; 
+    notes?: string; 
+  }) => { success: boolean; receipt?: BookingReceipt; error?: string };
+  broadcastRoomSearch: (searchInfo: { action: string; guests: number; checkIn?: string; checkOut?: string }) => void;
+  deleteReceipt: (receiptNumber: string) => void;
   stats: {
     totalBunks: number;
     bookedCount: number;

@@ -89,7 +89,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar: Copyright, Host Console & Back to Top */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F7F4EC]/60">
           <div>
-            &copy; 2026 The Shasti&apos;s Dormitory. All rights reserved.
+            &copy; 2026 The Shasti&apos;s Dormitory. All Rights Reserved. &middot; Designed &amp; Developed by PreetBeacon Ecosystem
           </div>
 
           <div className="flex items-center gap-4">

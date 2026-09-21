@@ -1,4 +1,4 @@
-﻿import type { GalleryPhoto } from './index';
+import type { GalleryPhoto } from './index';
 
 export type BunkStatus = 'available' | 'booked' | 'maintenance';
 
@@ -62,12 +62,44 @@ export interface AdminCredentials {
   passwordHash: string; // plaintext or stored password
 }
 
+export interface BookingReceipt {
+  receiptNumber: string; // e.g. SHASTI-REC-2026-8492
+  guestName: string;
+  phone: string;
+  members: number;
+  podNames: string[];
+  bunkTierPreference: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  ratePerNight: number;
+  subtotal: number;
+  taxes: number; // 0
+  totalAmount: number;
+  paymentStatus: 'PAID & CONFIRMED' | 'GUARANTEED RESERVATION';
+  paymentMethod: 'Instant Web Pay / UPI' | 'Pay at Reception';
+  bookingTimestamp: string;
+  notes?: string;
+}
+
+export interface RoomFinderVisitor {
+  id: string;
+  timestamp: string;
+  action: string;
+  device: string;
+  checkIn?: string;
+  checkOut?: string;
+  guests?: number;
+}
+
 export interface DormState {
   bunks: BunkPod[];
   history: GuestHistoryRecord[];
+  receipts: BookingReceipt[];
   photos: GalleryPhoto[];
   sectionVisibility: SectionVisibilityMap;
   announcement: AnnouncementNotice;
   credentials: AdminCredentials;
   pricePerNight: number;
 }
+

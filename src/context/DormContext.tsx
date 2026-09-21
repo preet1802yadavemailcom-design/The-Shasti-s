@@ -7,7 +7,9 @@ import type {
   SectionVisibilityMap, 
   AnnouncementNotice, 
   DormState, 
-  AdminCredentials 
+  AdminCredentials,
+  BookingReceipt,
+  RoomFinderVisitor
 } from '../types/dorm';
 import type { GalleryPhoto } from '../types';
 import { GALLERY_PHOTOS, BUSINESS_INFO } from '../data/businessData';
@@ -68,6 +70,7 @@ const DEFAULT_ANNOUNCEMENT: AnnouncementNotice = {
 const INITIAL_STATE: DormState = {
   bunks: DEFAULT_BUNKS,
   history: DEFAULT_HISTORY,
+  receipts: [],
   photos: GALLERY_PHOTOS,
   sectionVisibility: DEFAULT_SECTIONS,
   announcement: DEFAULT_ANNOUNCEMENT,
@@ -84,6 +87,7 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return {
           ...INITIAL_STATE,
           ...parsed,
+          receipts: parsed.receipts || [],
           credentials: {
             ...DEFAULT_CREDENTIALS,
             ...(parsed.credentials || {}),
@@ -103,6 +107,16 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     return sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
   });
+
+  const [roomFinders, setRoomFinders] = useState<RoomFinderVisitor[]>(() => [
+    {
+      id: 'finder-init',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      action: 'Checking Curtained Bunks for Tonight',
+      device: typeof navigator !== 'undefined' && /Mobi|Android/i.test(navigator.userAgent) ? '📱 Mobile Traveler' : '💻 Desktop Explorer',
+      guests: 1,
+    }
+  ]);
 
   const saveState = useCallback((newState: DormState) => {
     setState(newState);
@@ -136,6 +150,8 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
       bc.onmessage = (msg) => {
         if (msg.data?.type === 'DORM_STATE_UPDATE' && msg.data.payload) {
           setState(msg.data.payload);
+        } else if (msg.data?.type === 'ROOM_SEARCH_EVENT' && msg.data.payload) {
+          setRoomFinders((prev) => [msg.data.payload, ...prev.slice(0, 19)]);
         }
       };
     }
@@ -392,6 +408,117 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, [state, saveState]);
 
+  const broadcastRoomSearch = useCallback((searchInfo: { action: string; guests: number; checkIn?: string; checkOut?: string }) => {
+    const finder: RoomFinderVisitor = {
+      id: `visitor-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      action: searchInfo.action,
+      device: typeof navigator !== 'undefined' && /Mobi|Android/i.test(navigator.userAgent) ? '📱 Mobile Traveler' : '💻 Desktop Explorer',
+      checkIn: searchInfo.checkIn,
+      checkOut: searchInfo.checkOut,
+      guests: searchInfo.guests,
+    };
+    setRoomFinders((prev) => [finder, ...prev.slice(0, 19)]);
+
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('the_shastis_live_sync');
+        bc.postMessage({ type: 'ROOM_SEARCH_EVENT', payload: finder });
+        bc.close();
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const bookViaWebsite = useCallback((bookingData: { 
+    guestName: string; 
+    phone: string; 
+    checkIn: string; 
+    checkOut: string; 
+    members: number; 
+    bunkPreference: 'lower' | 'upper' | 'any'; 
+    notes?: string; 
+  }): { success: boolean; receipt?: BookingReceipt; error?: string } => {
+    const availableBunks = state.bunks.filter((b) => b.status === 'available');
+    if (availableBunks.length === 0) {
+      return { success: false, error: 'All bunks are currently reserved for tonight. Please contact host on WhatsApp for waiting list.' };
+    }
+
+    const needed = Math.min(bookingData.members, availableBunks.length);
+    let sortedBunks = [...availableBunks];
+    if (bookingData.bunkPreference === 'lower') {
+      sortedBunks.sort((a, _b) => (a.tier === 'Lower' ? -1 : 1));
+    } else if (bookingData.bunkPreference === 'upper') {
+      sortedBunks.sort((a, _b) => (a.tier === 'Upper' ? -1 : 1));
+    }
+    const allocatedBunks = sortedBunks.slice(0, needed);
+    const allocatedIds = new Set(allocatedBunks.map((b) => b.id));
+
+    const start = new Date(bookingData.checkIn);
+    const end = new Date(bookingData.checkOut);
+    const diffTime = end.getTime() - start.getTime();
+    const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+    const rate = state.pricePerNight || 500;
+    const totalAmount = nights * needed * rate;
+    const folioNumber = `SHASTI-REC-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const receipt: BookingReceipt = {
+      receiptNumber: folioNumber,
+      guestName: bookingData.guestName.trim(),
+      phone: bookingData.phone.trim(),
+      members: needed,
+      podNames: allocatedBunks.map((b) => b.name),
+      bunkTierPreference: bookingData.bunkPreference.toUpperCase(),
+      checkInDate: bookingData.checkIn,
+      checkOutDate: bookingData.checkOut,
+      nights,
+      ratePerNight: rate,
+      subtotal: totalAmount,
+      taxes: 0,
+      totalAmount,
+      paymentStatus: 'PAID & CONFIRMED',
+      paymentMethod: 'Instant Web Pay / UPI',
+      bookingTimestamp: new Date().toISOString(),
+      notes: bookingData.notes,
+    };
+
+    const updatedBunks = state.bunks.map((b) => {
+      if (allocatedIds.has(b.id)) {
+        return {
+          ...b,
+          status: 'booked' as BunkStatus,
+          currentGuest: {
+            name: bookingData.guestName.trim(),
+            phone: bookingData.phone.trim(),
+            checkIn: bookingData.checkIn,
+            checkOut: bookingData.checkOut,
+            members: 1,
+            notes: `Web Booking (Folio: ${folioNumber})${bookingData.notes ? ` - ${bookingData.notes}` : ''}`,
+          },
+        };
+      }
+      return b;
+    });
+
+    const updatedState: DormState = {
+      ...state,
+      bunks: updatedBunks,
+      receipts: [receipt, ...(state.receipts || [])],
+    };
+
+    saveState(updatedState);
+    return { success: true, receipt };
+  }, [state, saveState]);
+
+  const deleteReceipt = useCallback((receiptNumber: string) => {
+    const updatedState: DormState = {
+      ...state,
+      receipts: (state.receipts || []).filter((r) => r.receiptNumber !== receiptNumber),
+    };
+    saveState(updatedState);
+  }, [state, saveState]);
+
   const resetToDefaults = useCallback(() => {
     saveState(INITIAL_STATE);
   }, [saveState]);
@@ -417,6 +544,7 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         state,
         isAuthenticated,
+        roomFinders,
         login,
         logout,
         changePassword,
@@ -434,6 +562,9 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resetPhotos,
         updatePricePerNight,
         resetToDefaults,
+        bookViaWebsite,
+        broadcastRoomSearch,
+        deleteReceipt,
         stats,
       }}
     >

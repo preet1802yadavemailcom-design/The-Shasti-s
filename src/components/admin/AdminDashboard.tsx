@@ -17,10 +17,15 @@ import {
   LogOut,
   FilePlus2,
   Calendar,
-  Layers
+  Layers,
+  Radio,
+  Receipt,
+  X
 } from 'lucide-react';
 import { useDorm } from '../../context/useDorm';
+import { ReceiptModal } from '../ReceiptModal';
 import type { GalleryPhoto } from '../../types';
+import type { BookingReceipt, BunkPod } from '../../types/dorm';
 
 interface AdminDashboardProps {
   onBackToPublic: () => void;
@@ -28,9 +33,20 @@ interface AdminDashboardProps {
 
 type TabType = 'inventory' | 'history' | 'media' | 'visibility' | 'broadcast' | 'security';
 
+function generateDeterministicFolio(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash << 5) - hash + seed.charCodeAt(i);
+    hash |= 0;
+  }
+  const positive = (Math.abs(hash) % 9000) + 1000;
+  return `SHASTI-REC-2026-${positive}`;
+}
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }) => {
   const { 
     state, 
+    roomFinders,
     logout, 
     changePassword, 
     checkInGuest, 
@@ -102,6 +118,76 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
   const [photoCategory, setPhotoCategory] = useState<GalleryPhoto['category']>('Bunks & Privacy');
   const [photoCaption, setPhotoCaption] = useState('');
   const [photoSrc, setPhotoSrc] = useState('');
+
+  // Receipt & Departure States
+  const [selectedReceipt, setSelectedReceipt] = useState<BookingReceipt | null>(null);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [departureGuest, setDepartureGuest] = useState<{
+    name: string;
+    phone: string;
+    podName: string;
+  } | null>(null);
+
+  const openReceiptForGuest = (guest: {
+    name: string;
+    phone: string;
+    podName: string;
+    checkIn: string;
+    checkOut: string;
+    members: number;
+    amountPaid?: number;
+    folio?: string;
+  }) => {
+    const cleanP = guest.phone.replace(/\D/g, '');
+    const existing = (state.receipts || []).find(
+      (r) => r.phone.replace(/\D/g, '') === cleanP
+    );
+    if (existing) {
+      setSelectedReceipt(existing);
+      setShowReceiptModal(true);
+      return;
+    }
+
+    const start = new Date(guest.checkIn);
+    const end = new Date(guest.checkOut);
+    const diffTime = end.getTime() - start.getTime();
+    const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+    const rate = state.pricePerNight || 500;
+    const totalAmount = guest.amountPaid || (nights * (guest.members || 1) * rate);
+
+    const generatedReceipt: BookingReceipt = {
+      receiptNumber: guest.folio || generateDeterministicFolio(guest.name + guest.phone),
+      guestName: guest.name,
+      phone: guest.phone,
+      members: guest.members || 1,
+      podNames: [guest.podName],
+      bunkTierPreference: 'ASSIGNED BUNK',
+      checkInDate: guest.checkIn,
+      checkOutDate: guest.checkOut,
+      nights,
+      ratePerNight: rate,
+      subtotal: totalAmount,
+      taxes: 0,
+      totalAmount,
+      paymentStatus: 'PAID & CONFIRMED',
+      paymentMethod: 'Pay at Reception',
+      bookingTimestamp: new Date().toISOString(),
+    };
+
+    setSelectedReceipt(generatedReceipt);
+    setShowReceiptModal(true);
+  };
+
+  const handleCheckOutWithFarewell = (bunk: BunkPod) => {
+    if (bunk.currentGuest) {
+      setDepartureGuest({
+        name: bunk.currentGuest.name,
+        phone: bunk.currentGuest.phone,
+        podName: bunk.name,
+      });
+    }
+    checkOutGuest(bunk.id);
+  };
   const [photoTag, setPhotoTag] = useState('Dormitory');
 
   // Change Password State
@@ -419,6 +505,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
         {/* ==================== TAB 1: LIVE INVENTORY ==================== */}
         {activeTab === 'inventory' && (
           <div className="space-y-6 animate-in fade-in duration-200">
+            
+            {/* Live Room Finder Notification Banner */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-[#0A241A] via-[#123B2A] to-[#0A241A] border border-[#C89A3D]/40 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-[#C89A3D]/20 text-[#C89A3D] shrink-0 relative">
+                  <span className="w-2 h-2 rounded-full bg-[#25D366] absolute -top-0.5 -right-0.5 animate-ping" />
+                  <Radio className="w-5 h-5 text-[#C89A3D]" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs uppercase font-mono tracking-wider font-bold text-[#C89A3D]">
+                      Live Room Finder Telemetry
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold">
+                      Active Now
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#F7F4EC]/90 mt-0.5">
+                    {roomFinders.length > 0 
+                      ? `${roomFinders[0].device}: ${roomFinders[0].action} (${roomFinders[0].timestamp})`
+                      : 'Monitoring visitors looking for rooms on the public website in real-time...'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs font-mono text-[#F7F4EC]/80 bg-black/30 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>{roomFinders.length} Activity Signal{roomFinders.length > 1 ? 's' : ''}</span>
+              </div>
+            </div>
+
             {/* Top KPI Metrics Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-4 rounded-2xl bg-[#0A241A] border border-emerald-500/30 shadow-md">
@@ -578,14 +695,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                     {/* Card Action Buttons */}
                     <div className="pt-3 border-t border-white/10 space-y-1.5">
                       {isBooked ? (
-                        <button
-                          onClick={() => checkOutGuest(bunk.id)}
-                          type="button"
-                          className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <UserCheck className="w-3.5 h-3.5" />
-                          <span>Check-Out (Free Up)</span>
-                        </button>
+                        <div className="space-y-1.5">
+                          <button
+                            onClick={() => {
+                              if (bunk.currentGuest) {
+                                openReceiptForGuest({
+                                  name: bunk.currentGuest.name,
+                                  phone: bunk.currentGuest.phone,
+                                  podName: bunk.name,
+                                  checkIn: bunk.currentGuest.checkIn,
+                                  checkOut: bunk.currentGuest.checkOut,
+                                  members: bunk.currentGuest.members || 1,
+                                });
+                              }
+                            }}
+                            type="button"
+                            className="w-full py-1.5 px-3 rounded-lg bg-[#0F6030] hover:bg-[#0A4723] text-[#F7F4EC] font-semibold text-xs transition-colors shadow flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Receipt className="w-3.5 h-3.5 text-[#25D366]" />
+                            <span>Send Receipt (WhatsApp)</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleCheckOutWithFarewell(bunk)}
+                            type="button"
+                            className="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs transition-colors shadow flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Check-Out &amp; Farewell</span>
+                          </button>
+                        </div>
                       ) : (
                         <button
                           onClick={() => {
@@ -767,18 +906,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <button
-                              onClick={() => {
-                                if (window.confirm('Delete this record from history?')) {
-                                  deleteHistoricalRecord(rec.id);
-                                }
-                              }}
-                              type="button"
-                              className="p-1 rounded text-white/30 hover:text-rose-400 transition-colors"
-                              title="Delete record"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => openReceiptForGuest({
+                                  name: rec.guestName,
+                                  phone: rec.phone,
+                                  podName: rec.podName,
+                                  checkIn: rec.checkInDate,
+                                  checkOut: rec.checkOutDate,
+                                  members: rec.members,
+                                  amountPaid: rec.amountPaid,
+                                })}
+                                type="button"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#0F6030]/30 hover:bg-[#0F6030] text-emerald-300 hover:text-white text-[11px] font-mono transition-colors cursor-pointer border border-emerald-500/30"
+                                title="Send or View Official Receipt"
+                              >
+                                <Receipt className="w-3 h-3 text-[#25D366]" />
+                                <span>Receipt</span>
+                              </button>
+
+                              <button
+                                onClick={() => {
+                                  if (window.confirm('Delete this record from history?')) {
+                                    deleteHistoricalRecord(rec.id);
+                                  }
+                                }}
+                                type="button"
+                                className="p-1 rounded text-white/30 hover:text-rose-400 transition-colors cursor-pointer"
+                                title="Delete record"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -1668,6 +1827,80 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
           </div>
         </div>
       )}
+
+      {/* Departure / Farewell Message Modal */}
+      {departureGuest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-[#0A241A] text-[#F7F4EC] rounded-2xl p-6 max-w-md w-full border border-[#C89A3D]/40 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="p-2 rounded-lg bg-[#C89A3D]/20 text-[#C89A3D] text-base">
+                  👋
+                </span>
+                <h3 className="font-serif text-lg font-bold text-[#F7F4EC]">
+                  Guest Checked Out!
+                </h3>
+              </div>
+              <button
+                onClick={() => setDepartureGuest(null)}
+                type="button"
+                className="text-white/60 hover:text-white p-1 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-[#F7F4EC]/80 leading-relaxed">
+              <strong>{departureGuest.name}</strong> has been checked out from <strong>{departureGuest.podName}</strong> and archived into the Guest Ledger. Would you like to send a warm Shillong departure &amp; farewell thank-you message to their WhatsApp?
+            </p>
+
+            <div className="p-3 rounded-xl bg-black/30 border border-white/10 text-xs font-mono text-emerald-300">
+              Target WhatsApp: {departureGuest.phone}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 pt-2">
+              <a
+                href={`https://wa.me/91${departureGuest.phone.replace(/[\s\-()+]/g, '').replace(/^91/, '')}?text=${encodeURIComponent(
+                  `🏔️ *THE SHASTI'S DORMITORY — THANK YOU FOR STAYING WITH US!*
+📍 Thana Road, Near Sadar Police Station, Police Bazar, Shillong 793001
+📞 Host: +91 99573 94551
+
+Dear ${departureGuest.name},
+Khublei Shibun (Thank you very much) for staying with us at The Shasti's Dormitory, Police Bazar! We hope you enjoyed your rest in ${departureGuest.podName} and our 42°C hot geysers.
+
+May your journey across Meghalaya's hills, pine trails, and waterfalls be wonderful and safe. Whenever you return to Shillong, our sanctuary will always be ready for you.
+
+Safe travels and Khublei! 🌲✨
+The Shasti's Team`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setDepartureGuest(null)}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[#0F6030] hover:bg-[#0A4723] text-white font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer shadow text-center"
+              >
+                <span>Send Farewell on WhatsApp 👋</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setDepartureGuest(null)}
+                className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors cursor-pointer"
+              >
+                Skip / Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Official Receipt Modal (Admin View) */}
+      <ReceiptModal
+        receipt={selectedReceipt}
+        isOpen={showReceiptModal}
+        onClose={() => setShowReceiptModal(false)}
+        isAdminView={true}
+      />
     </div>
   );
 };
