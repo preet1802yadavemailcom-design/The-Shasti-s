@@ -12,7 +12,8 @@ import {
   HelpCircle, 
   Sparkles,
   Layers,
-  Camera
+  Camera,
+  Lock
 } from 'lucide-react';
 import { generateQuickWhatsAppUrl } from '../data/businessData';
 
@@ -135,6 +136,17 @@ export const KeyboardShortcutsModal: React.FC = () => {
       action: openWhatsApp,
       badge: '<15m Reply',
     },
+    {
+      key: 'O',
+      label: 'Host Console & Operations',
+      description: 'Admin login: manage booked bunks, history, and media (Shift+A)',
+      icon: Lock,
+      action: () => {
+        window.location.hash = '#/admin';
+        setIsOpen(false);
+      },
+      badge: 'Host Portal',
+    },
   ], [scrollTo, toggleSoundscape, openWhatsApp]);
 
   useEffect(() => {
@@ -157,6 +169,14 @@ export const KeyboardShortcutsModal: React.FC = () => {
 
       if (e.key === 'Escape' && isOpen) {
         e.preventDefault();
+        setIsOpen(false);
+        return;
+      }
+
+      // Shift + A to open Host Console directly
+      if (e.shiftKey && e.key.toUpperCase() === 'A') {
+        e.preventDefault();
+        window.location.hash = '#/admin';
         setIsOpen(false);
         return;
       }

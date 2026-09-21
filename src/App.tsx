@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { DormProvider } from './context/DormContext';
+import { useDorm } from './context/useDorm';
+import { AnnouncementBar } from './components/AnnouncementBar';
+import { AdminLogin } from './components/admin/AdminLogin';
+import { AdminDashboard } from './components/admin/AdminDashboard';
 import { Navbar } from './components/Navbar';
 import { MobileMenu } from './components/MobileMenu';
 import { Hero } from './components/Hero';
@@ -26,11 +31,33 @@ import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { LiveBookingBeacon } from './components/LiveBookingBeacon';
 
-export function App() {
+function MainContent() {
+  const { state, isAuthenticated } = useDorm();
+  const { sectionVisibility } = state;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [currentHash, setCurrentHash] = useState(() => window.location.hash);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setCurrentHash(window.location.hash);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Admin Route Handler
+  if (currentHash === '#/admin' || currentHash.startsWith('#/admin')) {
+    if (isAuthenticated) {
+      return <AdminDashboard onBackToPublic={() => { window.location.hash = ''; }} />;
+    }
+    return <AdminLogin onBackToPublic={() => { window.location.hash = ''; }} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#F7F4EC] text-[#1C2923] flex flex-col font-sans selection:bg-[#123B2A] selection:text-[#F7F4EC]">
+      {/* Top Urgent Mountain Broadcast Bar */}
+      <AnnouncementBar />
+
       {/* Top Header & Navigation with Soundscape & Live Clock */}
       <Navbar
         isMobileMenuOpen={isMobileMenuOpen}
@@ -55,41 +82,45 @@ export function App() {
         <AboutSection />
 
         {/* 4. [SHOWSTOPPER] Interactive Drag-to-Slide Privacy Curtain Simulator */}
-        <div id="curtain-simulator">
-          <CurtainSimulator />
-        </div>
+        {sectionVisibility.curtainSimulator && (
+          <div id="curtain-simulator">
+            <CurtainSimulator />
+          </div>
+        )}
 
         {/* 5. [INTERACTIVE] Bunk Sanctuary Tour with 5 Clickable Hotspots */}
         <BunkExplorer />
 
         {/* 6. [ARCHITECTURAL] Interactive 2D Bunk Pod Floorplan */}
-        <BunkFloorplan />
+        {sectionVisibility.bunkFloorplan && <BunkFloorplan />}
 
         {/* 7. Photo Story & Asymmetric Magazine Mosaic */}
         <PhotoGallery />
 
         {/* 8. Curated Amenities with Typographic Watermarks & Micro-Simulators */}
-        <Amenities />
+        {sectionVisibility.amenities && <Amenities />}
 
         {/* 9. [PERSPECTIVE] Honest Shillong Value Comparison Matrix */}
-        <div id="value-comparison">
-          <ValueComparison />
-        </div>
+        {sectionVisibility.valueComparison && (
+          <div id="value-comparison">
+            <ValueComparison />
+          </div>
+        )}
 
         {/* 10. [TRANSIT WISDOM] Mountain Transit Guide & Police Bazar Math */}
-        <TransitGuide />
+        {sectionVisibility.transitGuide && <TransitGuide />}
 
         {/* 11. [INTERACTIVE ECONOMICS] Shillong Trip Budget & Savings Calculator */}
-        <TripCostCalculator />
+        {sectionVisibility.tripCalculator && <TripCostCalculator />}
 
         {/* 12. [PROXIMITY RADAR] Police Bazar Walkability & Distance Radar */}
-        <WalkabilityRadar />
+        {sectionVisibility.walkabilityRadar && <WalkabilityRadar />}
 
         {/* 13. [TRAVELER UTILITY] Shillong & Dormitory Packing Checklist */}
-        <PackingChecklist />
+        {sectionVisibility.packingChecklist && <PackingChecklist />}
 
         {/* 14. Shillong Destination Experience */}
-        <ExperienceSection />
+        {sectionVisibility.experienceSection && <ExperienceSection />}
 
         {/* 15. 24 Hours with The Shasti's as Your Strategic Base */}
         <NeighborhoodPulse />
@@ -98,7 +129,7 @@ export function App() {
         <LocationSection />
 
         {/* 17. [HONEST CLARIFICATIONS] Searchable FAQ & Direct Host Accordion */}
-        <FaqSection />
+        {sectionVisibility.faqSection && <FaqSection />}
 
         {/* 18. [MOUNTAIN GUARANTEES] 4 Host Commitments & Quiet Zone */}
         <HostSanctuary />
@@ -114,7 +145,7 @@ export function App() {
       <Footer />
 
       {/* 22. Live Booking Activity Toast Beacon (Bottom-Left) */}
-      <LiveBookingBeacon />
+      {sectionVisibility.liveBeacon && <LiveBookingBeacon />}
 
       {/* 23. Floating WhatsApp Concierge Button (Bottom-Right) */}
       <WhatsAppButton />
@@ -122,6 +153,14 @@ export function App() {
       {/* 24. [FAST TRAVEL HUD] Keyboard Shortcuts & Quick Nav Dialog */}
       <KeyboardShortcutsModal />
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <DormProvider>
+      <MainContent />
+    </DormProvider>
   );
 }
 

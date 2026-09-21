@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
-import { GALLERY_PHOTOS } from '../data/businessData';
 import type { GalleryPhoto } from '../types';
 import { X, ZoomIn } from 'lucide-react';
-
+import { useDorm } from '../context/useDorm';
 
 export const PhotoGallery: React.FC = () => {
+  const { state } = useDorm();
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('All');
 
   const categories = ['All', 'Bunks & Privacy', 'Shillong Experience', 'Comforts'];
 
   const filteredPhotos = activeCategory === 'All'
-    ? GALLERY_PHOTOS
-    : GALLERY_PHOTOS.filter(p => p.category === activeCategory);
+    ? state.photos
+    : state.photos.filter(p => p.category === activeCategory);
 
   return (
     <section id="gallery" className="py-20 sm:py-28 bg-[#ECE7DA]/50 border-t border-[#123B2A]/10 relative" aria-label="Visual Gallery">

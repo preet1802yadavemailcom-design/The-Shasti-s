@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ArrowUpRight, Clock } from 'lucide-react';
 import { Soundscape } from './Soundscape';
+import { useDorm } from '../context/useDorm';
 
 interface NavbarProps {
   onOpenMobileMenu: () => void;
@@ -8,6 +9,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOpen }) => {
+  const { state } = useDorm();
   const [isScrolled, setIsScrolled] = useState(false);
   const [timeString, setTimeString] = useState('');
 
@@ -114,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
           {/* Right Action: Soundscape & Rate & Book Now Button */}
           <div className="hidden sm:flex items-center space-x-3">
             {/* Ambient Soundscape Toggle with Mode Presets */}
-            <Soundscape isScrolled={isScrolled} />
+            {state.sectionVisibility.soundscape && <Soundscape isScrolled={isScrolled} />}
 
             <div
               className={`text-xs px-3 py-1.5 rounded-full border transition-all duration-200 font-medium ${
@@ -123,7 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
                   : 'border-[#F7F4EC]/20 bg-[#F7F4EC]/10 text-[#F7F4EC]'
               }`}
             >
-              <span className="font-semibold text-[#C89A3D]">₹500</span> / night
+              <span className="font-semibold text-[#C89A3D]">₹{state.pricePerNight}</span> / night
             </div>
 
             <a
@@ -137,13 +139,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
 
           {/* Mobile Right Controls: Soundscape + Rate Pill + Hamburger */}
           <div className="flex sm:hidden items-center space-x-2">
-            <Soundscape isScrolled={isScrolled} />
+            {state.sectionVisibility.soundscape && <Soundscape isScrolled={isScrolled} />}
 
             <a
               href="#booking"
               className="text-[11px] font-medium px-2 py-1 rounded border border-[#C89A3D]/40 bg-[#C89A3D]/10 text-[#C89A3D]"
             >
-              ₹500/nt
+              ₹{state.pricePerNight}/nt
             </a>
 
             <button

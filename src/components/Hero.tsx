@@ -1,9 +1,11 @@
 import React from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, Compass, CloudFog, Sparkles } from 'lucide-react';
+import { useDorm } from '../context/useDorm';
 
 export const Hero: React.FC = () => {
   const shouldReduceMotion = useReducedMotion();
+  const { stats, state } = useDorm();
 
   // Animation variants
   const containerVariants: Variants = {
@@ -106,7 +108,7 @@ export const Hero: React.FC = () => {
               href="#booking"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs uppercase tracking-[0.2em] font-semibold px-8 py-4 rounded bg-[#C89A3D] text-[#071912] hover:bg-[#E0B45C] transition-all duration-200 shadow-xl hover:shadow-2xl active:scale-[0.98]"
             >
-              <span>Book Your Stay &bull; ₹500</span>
+              <span>Book Your Stay &bull; ₹{state.pricePerNight}</span>
               <ArrowUpRight className="w-4 h-4 text-[#071912]" />
             </a>
 
@@ -126,12 +128,16 @@ export const Hero: React.FC = () => {
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#123B2A]/80 backdrop-blur-md border border-[#25D366]/30 text-xs font-medium text-[#F7F4EC]">
               <span className="w-2 h-2 rounded-full bg-[#25D366] animate-ping" />
-              <span>Live: Co-Ed Curtained Bunks Available &bull; Check-in Anytime</span>
+              <span>
+                {stats.availableCount > 0 
+                  ? `Live: ${stats.availableCount} of ${stats.totalBunks} Curtained Bunks Available Tonight · Check-in Anytime`
+                  : 'Live: All Bunks Booked Tonight · Advance Bookings Open'}
+              </span>
             </div>
 
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#071912]/80 backdrop-blur-md border border-[#C89A3D]/40 text-xs font-medium text-[#C89A3D]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#C89A3D]" />
-              <span>3 explorers viewing bunks for tonight</span>
+              <span>{stats.bookedCount > 0 ? `${stats.bookedCount} active guests staying` : '3 explorers viewing bunks for tonight'}</span>
             </div>
           </motion.div>
 

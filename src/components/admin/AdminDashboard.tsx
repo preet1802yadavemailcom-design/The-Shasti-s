@@ -1,0 +1,1273 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  BedDouble, 
+  ExternalLink, 
+  Plus, 
+  Trash2, 
+  Download, 
+  Search, 
+  UserCheck, 
+  Clock, 
+  KeyRound, 
+  CheckCircle2, 
+  AlertTriangle,
+  RotateCcw,
+  Phone,
+  User,
+  LogOut
+} from 'lucide-react';
+import { useDorm } from '../../context/useDorm';
+import type { GalleryPhoto } from '../../types';
+
+interface AdminDashboardProps {
+  onBackToPublic: () => void;
+}
+
+type TabType = 'inventory' | 'history' | 'media' | 'visibility' | 'broadcast' | 'security';
+
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }) => {
+  const { 
+    state, 
+    logout, 
+    changePassword, 
+    checkInGuest, 
+    checkOutGuest, 
+    setBunkStatus, 
+    toggleSection, 
+    updateAnnouncement, 
+    addPhoto, 
+    deletePhoto, 
+    resetPhotos, 
+    updatePricePerNight, 
+    resetToDefaults, 
+    stats 
+  } = useDorm();
+
+  const [activeTab, setActiveTab] = useState<TabType>('inventory');
+
+  // Check-In Modal State
+  const [checkInPodId, setCheckInPodId] = useState<number | null>(null);
+  const [guestName, setGuestName] = useState('');
+  const [guestPhone, setGuestPhone] = useState('+91 ');
+  const [guestMembers, setGuestMembers] = useState(1);
+  const [checkInDate, setCheckInDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [checkOutDate, setCheckOutDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+  });
+  const [guestNotes, setGuestNotes] = useState('');
+
+  // History Filter State
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'today' | 'yesterday' | 'week' | 'month'>('all');
+  const [historySearch, setHistorySearch] = useState('');
+
+  // Media Modal State
+  const [isAddPhotoOpen, setIsAddPhotoOpen] = useState(false);
+  const [photoTitle, setPhotoTitle] = useState('');
+  const [photoCategory, setPhotoCategory] = useState<GalleryPhoto['category']>('Bunks & Privacy');
+  const [photoCaption, setPhotoCaption] = useState('');
+  const [photoSrc, setPhotoSrc] = useState('');
+  const [photoTag, setPhotoTag] = useState('Dormitory');
+
+  // Change Password State
+  const [currPassword, setCurrPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwdMessage, setPwdMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Price Setting State
+  const [tempPrice, setTempPrice] = useState(state.pricePerNight);
+
+  // Announcement Draft State
+  const [announcementMsg, setAnnouncementMsg] = useState(state.announcement.message);
+  const [announcementActive, setAnnouncementActive] = useState(state.announcement.active);
+  const [announcementType, setAnnouncementType] = useState(state.announcement.type);
+
+  // Handle Check-in submit
+  const handleCheckInSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkInPodId || !guestName.trim()) return;
+
+    checkInGuest(checkInPodId, {
+      name: guestName.trim(),
+      phone: guestPhone.trim(),
+      checkIn: checkInDate,
+      checkOut: checkOutDate,
+      members: guestMembers,
+      notes: guestNotes.trim(),
+    });
+
+    setCheckInPodId(null);
+    setGuestName('');
+    setGuestPhone('+91 ');
+    setGuestMembers(1);
+    setGuestNotes('');
+  };
+
+  // Filtered History
+  const filteredHistory = useMemo(() => {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayStr = yesterdayDate.toISOString().split('T')[0];
+
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+
+    const monthAgo = new Date();
+    monthAgo.setDate(monthAgo.getDate() - 30);
+
+    return state.history.filter((record) => {
+      const recDate = new Date(record.checkOutDate || record.checkInDate);
+
+      if (historyFilter === 'today' && record.checkOutDate !== todayStr && record.checkInDate !== todayStr) {
+        return false;
+      }
+      if (historyFilter === 'yesterday' && record.checkOutDate !== yesterdayStr && record.checkInDate !== yesterdayStr) {
+        return false;
+      }
+      if (historyFilter === 'week' && recDate < weekAgo) {
+        return false;
+      }
+      if (historyFilter === 'month' && recDate < monthAgo) {
+        return false;
+      }
+
+      if (historySearch.trim()) {
+        const query = historySearch.toLowerCase();
+        const matchesName = record.guestName.toLowerCase().includes(query);
+        const matchesPhone = record.phone.toLowerCase().includes(query);
+        const matchesPod = record.podName.toLowerCase().includes(query);
+        const matchesCity = (record.originCity || '').toLowerCase().includes(query);
+        return matchesName || matchesPhone || matchesPod || matchesCity;
+      }
+
+      return true;
+    });
+  }, [state.history, historyFilter, historySearch]);
+
+  // Download Sadar Police Station CSV Report
+  const handleDownloadPoliceCsv = () => {
+    const headers = [
+      'Guest Name',
+      'Contact Number',
+      'Bunk / Pod Assigned',
+      'Members Count',
+      'Check-In Date',
+      'Check-Out Date',
+      'Nights Stayed',
+      'Amount Paid (INR)',
+      'Origin City',
+      'ID Proof Type',
+      'Status',
+      'Record Timestamp'
+    ];
+
+    const rows = filteredHistory.map((rec) => [
+      `"${rec.guestName}"`,
+      `"${rec.phone}"`,
+      `"${rec.podName}"`,
+      rec.members,
+      `"${rec.checkInDate}"`,
+      `"${rec.checkOutDate}"`,
+      rec.durationNights,
+      rec.amountPaid,
+      `"${rec.originCity || 'N/A'}"`,
+      `"${rec.idProofType || 'Verified'}"`,
+      `"${rec.status}"`,
+      `"${rec.timestamp}"`
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `The_Shastis_SadarPS_Register_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Image Upload Handler
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          setPhotoSrc(reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAddPhotoSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!photoTitle.trim() || !photoSrc.trim()) return;
+
+    const newPhoto: GalleryPhoto = {
+      id: `photo-${Date.now()}`,
+      title: photoTitle.trim(),
+      category: photoCategory,
+      caption: photoCaption.trim() || photoTitle.trim(),
+      src: photoSrc.trim(),
+      alt: photoTitle.trim(),
+      spanClass: 'md:col-span-1 md:row-span-1',
+      tag: photoTag.trim() || 'Dormitory',
+    };
+
+    addPhoto(newPhoto);
+    setIsAddPhotoOpen(false);
+    setPhotoTitle('');
+    setPhotoCaption('');
+    setPhotoSrc('');
+    setPhotoTag('Dormitory');
+  };
+
+  // Handle Password Change
+  const handleChangePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdMessage(null);
+
+    if (newPassword !== confirmPassword) {
+      setPwdMessage({ type: 'error', text: 'New passwords do not match.' });
+      return;
+    }
+
+    const result = changePassword(currPassword, newPassword);
+    if (result.success) {
+      setPwdMessage({ type: 'success', text: 'Password successfully updated! Saved in system.' });
+      setCurrPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } else {
+      setPwdMessage({ type: 'error', text: result.error || 'Failed to update password.' });
+    }
+  };
+
+  const handleSaveAnnouncement = () => {
+    updateAnnouncement({
+      active: announcementActive,
+      message: announcementMsg.trim(),
+      type: announcementType,
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#071912] text-[#F7F4EC] flex flex-col font-sans selection:bg-[#C89A3D] selection:text-[#071912]">
+      {/* Top Console Navigation */}
+      <header className="bg-[#0A241A] border-b border-[#C89A3D]/25 sticky top-0 z-40 px-4 sm:px-8 py-3.5 shadow-lg">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#123B2A] border border-[#C89A3D]/40 flex items-center justify-center text-[#C89A3D]">
+              <BedDouble className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-serif font-bold text-base sm:text-lg text-[#F7F4EC]">
+                  The Shasti&apos;s
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Live Sync
+                </span>
+              </div>
+              <span className="text-[10px] tracking-wider uppercase font-mono text-[#C89A3D]">
+                Host Console &bull; Thana Road, Shillong
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={onBackToPublic}
+              type="button"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#F7F4EC] border border-white/10 transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#C89A3D]" />
+              <span className="hidden sm:inline">View Public Website</span>
+            </button>
+
+            <button
+              onClick={logout}
+              type="button"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-950/40 hover:bg-red-900/60 text-red-200 border border-red-800/40 transition-colors"
+              title="Log out from console"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Log Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Tabs Navigation */}
+      <nav className="bg-[#071912] border-b border-white/10 px-4 sm:px-8 py-2 sticky top-[61px] z-30 overflow-x-auto">
+        <div className="max-w-7xl mx-auto flex items-center gap-1 sm:gap-2 min-w-max">
+          {[
+            { id: 'inventory', label: '🛏️ Live Bunks (Pods 01–10)', badge: `${stats.availableCount} free` },
+            { id: 'history', label: '📊 Guest Ledger & Yesterday Stats', badge: `${state.history.length}` },
+            { id: 'media', label: '🖼️ Gallery Media CMS', badge: `${state.photos.length}` },
+            { id: 'visibility', label: '🎛️ Section Visibility (No-Code)' },
+            { id: 'broadcast', label: '📢 Mountain Broadcast' },
+            { id: 'security', label: '🔒 Password & Security' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as TabType)}
+              type="button"
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2 ${
+                activeTab === tab.id
+                  ? 'bg-[#C89A3D] text-[#071912] font-semibold shadow-md'
+                  : 'text-[#F7F4EC]/75 hover:text-[#F7F4EC] hover:bg-white/5'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.badge && (
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+                    activeTab === tab.id
+                      ? 'bg-[#071912]/20 text-[#071912]'
+                      : 'bg-white/10 text-[#C89A3D]'
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Dashboard Body Container */}
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-8">
+        
+        {/* ==================== TAB 1: LIVE INVENTORY ==================== */}
+        {activeTab === 'inventory' && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Top KPI Metrics Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-4 rounded-2xl bg-[#0A241A] border border-emerald-500/30 shadow-md">
+                <div className="flex items-center justify-between text-xs text-emerald-400 font-mono mb-1">
+                  <span>AVAILABLE TODAY</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                </div>
+                <div className="text-3xl font-bold font-serif text-[#F7F4EC]">
+                  {stats.availableCount} <span className="text-sm font-normal text-white/50">/ {stats.totalBunks}</span>
+                </div>
+                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Ready for incoming walk-ins</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#0A241A] border border-amber-500/30 shadow-md">
+                <div className="flex items-center justify-between text-xs text-amber-400 font-mono mb-1">
+                  <span>BOOKED TONIGHT</span>
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                </div>
+                <div className="text-3xl font-bold font-serif text-[#F7F4EC]">
+                  {stats.bookedCount} <span className="text-sm font-normal text-white/50">/ {stats.totalBunks}</span>
+                </div>
+                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Guests currently sleeping</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#0A241A] border border-blue-500/30 shadow-md">
+                <div className="flex items-center justify-between text-xs text-blue-400 font-mono mb-1">
+                  <span>OCCUPANCY RATE</span>
+                  <span className="w-2 h-2 rounded-full bg-blue-400" />
+                </div>
+                <div className="text-3xl font-bold font-serif text-[#F7F4EC]">
+                  {stats.occupancyPercent}%
+                </div>
+                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Reflected on live website</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#0A241A] border border-[#C89A3D]/30 shadow-md">
+                <div className="flex items-center justify-between text-xs text-[#C89A3D] font-mono mb-1">
+                  <span>BASE DORM RATE</span>
+                  <span className="w-2 h-2 rounded-full bg-[#C89A3D]" />
+                </div>
+                <div className="text-3xl font-bold font-serif text-[#C89A3D]">
+                  ₹{state.pricePerNight} <span className="text-sm font-normal text-white/50">/ nt</span>
+                </div>
+                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Police Bazar standard rate</p>
+              </div>
+            </div>
+
+            {/* 10-Pod Operational Grid */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="font-serif text-xl font-bold text-[#F7F4EC]">
+                    Live Pods 01 to 10 Operations
+                  </h2>
+                  <p className="text-xs text-[#F7F4EC]/70">
+                    Click any pod to check in a guest or free up the bunk. Updates are live on the customer site immediately.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                {state.bunks.map((bunk) => {
+                  const isBooked = bunk.status === 'booked';
+                  const isMaint = bunk.status === 'maintenance';
+
+                  return (
+                    <div
+                      key={bunk.id}
+                      className={`p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
+                        isBooked
+                          ? 'bg-amber-950/20 border-amber-500/40 shadow-sm'
+                          : isMaint
+                          ? 'bg-rose-950/20 border-rose-500/40'
+                          : 'bg-[#0A241A] border-emerald-500/30 hover:border-emerald-400/60'
+                      }`}
+                    >
+                      <div>
+                        {/* Pod Card Header */}
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-serif font-bold text-lg text-[#F7F4EC]">
+                            {bunk.name}
+                          </span>
+                          <span
+                            className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full font-semibold ${
+                              isBooked
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                : isMaint
+                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            }`}
+                          >
+                            {bunk.status}
+                          </span>
+                        </div>
+
+                        <div className="text-[11px] text-[#C89A3D] font-medium mb-3">
+                          {bunk.tier} Bunk Pod
+                        </div>
+
+                        {/* Guest Details If Booked */}
+                        {isBooked && bunk.currentGuest ? (
+                          <div className="p-2.5 rounded-xl bg-black/30 border border-white/5 space-y-1 text-xs mb-3">
+                            <div className="font-semibold text-white truncate flex items-center gap-1.5">
+                              <User className="w-3 h-3 text-[#C89A3D]" />
+                              <span>{bunk.currentGuest.name}</span>
+                            </div>
+                            <div className="text-[11px] text-white/70 truncate flex items-center gap-1.5">
+                              <Phone className="w-3 h-3 text-emerald-400" />
+                              <span>{bunk.currentGuest.phone}</span>
+                            </div>
+                            <div className="text-[10px] text-white/50 flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-[#C89A3D]" />
+                              <span>Out: {bunk.currentGuest.checkOut}</span>
+                            </div>
+                            {bunk.currentGuest.notes && (
+                              <div className="text-[10px] text-amber-200/80 italic pt-1 truncate">
+                                &ldquo;{bunk.currentGuest.notes}&rdquo;
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="py-5 text-center text-xs text-white/40">
+                            Ready for guest check-in
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card Action Buttons */}
+                      <div className="pt-3 border-t border-white/10 space-y-1.5">
+                        {isBooked ? (
+                          <button
+                            onClick={() => checkOutGuest(bunk.id)}
+                            type="button"
+                            className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Check-Out (Free Up)</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setCheckInPodId(bunk.id);
+                              setGuestName('');
+                              setGuestPhone('+91 ');
+                            }}
+                            type="button"
+                            className="w-full py-2 px-3 rounded-lg bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Check-In Guest</span>
+                          </button>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-1 text-[10px]">
+                          <button
+                            onClick={() => setBunkStatus(bunk.id, isBooked ? 'available' : 'booked')}
+                            type="button"
+                            className="py-1 rounded bg-white/5 hover:bg-white/10 text-white/70"
+                          >
+                            {isBooked ? 'Set Free' : 'Quick Book'}
+                          </button>
+                          <button
+                            onClick={() => setBunkStatus(bunk.id, isMaint ? 'available' : 'maintenance')}
+                            type="button"
+                            className="py-1 rounded bg-white/5 hover:bg-white/10 text-white/70"
+                          >
+                            {isMaint ? 'Cleaned' : 'Maintenance'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 2: HISTORICAL GUEST LEDGER ==================== */}
+        {activeTab === 'history' && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Header & Sadar PS Download Button */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-2xl font-bold text-[#F7F4EC]">
+                  Guest Ledger & Historical Archive
+                </h2>
+                <p className="text-xs text-[#F7F4EC]/70">
+                  Inspect who stayed yesterday, last week, or last month. Meets Shillong Sadar Police Station tourist registry reporting requirements.
+                </p>
+              </div>
+
+              <button
+                onClick={handleDownloadPoliceCsv}
+                type="button"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export Sadar PS Register (CSV)</span>
+              </button>
+            </div>
+
+            {/* Timeframe Filter Buttons & Search */}
+            <div className="p-4 rounded-2xl bg-[#0A241A] border border-white/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: 'all', label: 'All Time' },
+                    { id: 'yesterday', label: 'Yesterday' },
+                    { id: 'week', label: 'Last 7 Days (Week)' },
+                    { id: 'month', label: 'Last 30 Days (Month)' },
+                    { id: 'today', label: 'Today' },
+                  ].map((filter) => (
+                    <button
+                      key={filter.id}
+                      onClick={() => setHistoryFilter(filter.id as typeof historyFilter)}
+                      type="button"
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        historyFilter === filter.id
+                          ? 'bg-[#C89A3D] text-[#071912] font-semibold'
+                          : 'bg-white/5 hover:bg-white/10 text-white/80'
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Search Bar */}
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+                  <input
+                    type="text"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    placeholder="Search guest, phone, pod..."
+                    className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-[#071912] border border-white/15 text-xs text-white placeholder:text-white/30 focus:border-[#C89A3D]"
+                  />
+                </div>
+              </div>
+
+              {/* Quick Summary Pill for Selected Filter */}
+              <div className="flex items-center gap-4 text-xs font-mono text-[#C89A3D] pt-2 border-t border-white/5">
+                <span>Total Matches: <strong>{filteredHistory.length}</strong></span>
+                <span>
+                  Total Guests/Members:{' '}
+                  <strong>{filteredHistory.reduce((acc, cur) => acc + (cur.members || 1), 0)}</strong>
+                </span>
+                <span>
+                  Total Revenue:{' '}
+                  <strong>₹{filteredHistory.reduce((acc, cur) => acc + (cur.amountPaid || 0), 0).toLocaleString('en-IN')}</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Historical Records Table */}
+            <div className="bg-[#0A241A] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-[#F7F4EC]">
+                  <thead className="bg-[#071912] text-[11px] uppercase tracking-wider font-mono text-[#C89A3D] border-b border-white/10">
+                    <tr>
+                      <th className="py-3 px-4">Guest & Contact</th>
+                      <th className="py-3 px-4">Pod Assigned</th>
+                      <th className="py-3 px-4">Travelers</th>
+                      <th className="py-3 px-4">Check-In</th>
+                      <th className="py-3 px-4">Check-Out</th>
+                      <th className="py-3 px-4">Nights</th>
+                      <th className="py-3 px-4">Amount</th>
+                      <th className="py-3 px-4">Origin & ID</th>
+                      <th className="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {filteredHistory.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="py-8 text-center text-white/40">
+                          No booking history found for this timeframe.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredHistory.map((rec) => (
+                        <tr key={rec.id} className="hover:bg-white/[0.02] transition-colors">
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-white">{rec.guestName}</div>
+                            <div className="text-[11px] text-white/50">{rec.phone}</div>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[#C89A3D]">{rec.podName}</td>
+                          <td className="py-3 px-4">{rec.members} person</td>
+                          <td className="py-3 px-4 font-mono">{rec.checkInDate}</td>
+                          <td className="py-3 px-4 font-mono">{rec.checkOutDate}</td>
+                          <td className="py-3 px-4 font-mono">{rec.durationNights} nt</td>
+                          <td className="py-3 px-4 font-mono font-semibold text-emerald-300">
+                            ₹{rec.amountPaid}
+                          </td>
+                          <td className="py-3 px-4 text-white/60">
+                            <div>{rec.originCity || 'Traveler'}</div>
+                            <div className="text-[10px] text-emerald-400">{rec.idProofType || 'Verified'}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                              {rec.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 3: MEDIA & PHOTO CMS ==================== */}
+        {activeTab === 'media' && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-2xl font-bold text-[#F7F4EC]">
+                  Gallery Photos & Media CMS
+                </h2>
+                <p className="text-xs text-[#F7F4EC]/70">
+                  Add new photos or upload directly from your phone/computer without writing code. Changes show instantly on the website.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={resetPhotos}
+                  type="button"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-white/70 border border-white/10 transition-colors cursor-pointer"
+                  title="Reset to default photoshoot images"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Restore Defaults</span>
+                </button>
+
+                <button
+                  onClick={() => setIsAddPhotoOpen(true)}
+                  type="button"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs tracking-wider uppercase transition-all shadow-md cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Photo Template</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Photos Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {state.photos.map((photo) => (
+                <div
+                  key={photo.id}
+                  className="group rounded-2xl bg-[#0A241A] border border-white/10 overflow-hidden shadow-lg flex flex-col justify-between"
+                >
+                  <div className="relative aspect-[4/3] bg-black/40 overflow-hidden">
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#071912]/80 backdrop-blur-md text-[10px] font-mono text-[#C89A3D] border border-white/10">
+                      {photo.category}
+                    </div>
+                  </div>
+
+                  <div className="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="font-serif font-bold text-sm text-[#F7F4EC]">
+                        {photo.title}
+                      </h3>
+                      <p className="text-xs text-[#F7F4EC]/60 mt-1 line-clamp-2 font-light">
+                        {photo.caption}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 mt-3 border-t border-white/10 flex items-center justify-between">
+                      <span className="text-[10px] font-mono text-white/40">{photo.tag}</span>
+                      <button
+                        onClick={() => deletePhoto(photo.id)}
+                        type="button"
+                        className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        title="Delete photo from website"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 4: SECTION VISIBILITY ==================== */}
+        {activeTab === 'visibility' && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            <div>
+              <h2 className="font-serif text-2xl font-bold text-[#F7F4EC]">
+                No-Code Section Visibility Toggles
+              </h2>
+              <p className="text-xs text-[#F7F4EC]/70">
+                Turn any section on or off on the live customer website without touching code.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                { key: 'curtainSimulator', label: 'Privacy Curtain & Lamp Simulator', desc: 'Interactive draggable blackout curtain and bedside lamp toggle' },
+                { key: 'bunkFloorplan', label: '2D Bunk Architectural Floorplan', desc: 'Blueprint schematic of Pods 01 to 10 with live availability' },
+                { key: 'tripCalculator', label: 'Meghalaya Trip Budget Calculator', desc: 'Interactive nights & tour savings calculator with WhatsApp export' },
+                { key: 'amenities', label: 'Curated Amenities & Hot Shower Gauge', desc: 'Live radar, 42°C geyser gauge, and 95 Mbps Wi-Fi pulse' },
+                { key: 'transitGuide', label: 'Mountain Transit Guide & Sumo Math', desc: 'Taxi savings breakdown and routes from Guwahati & Cherrapunji' },
+                { key: 'walkabilityRadar', label: 'Walkability & Distance Radar', desc: 'Proximity compass to Sadar PS (15s), Sumos, and momo stalls' },
+                { key: 'packingChecklist', label: 'Rucksack Packing Checklist', desc: 'Interactive traveler gear checklist with 1-click copy' },
+                { key: 'experienceSection', label: 'Shillong Destination Storytelling', desc: 'Meghalaya pine forest, living root bridges, and waterfalls photo story' },
+                { key: 'valueComparison', label: 'Honest Hotel Cost Matrix', desc: 'Price comparison: The Shasti’s ₹500 vs Central Hotels ₹2,200+' },
+                { key: 'liveBeacon', label: 'Live Booking Activity Toast', desc: 'Bottom-left floating activity toast notification' },
+                { key: 'soundscape', label: 'Procedural Pine Rain Soundscape', desc: 'Zero-asset Web Audio mountain rain & breeze synthesizer' },
+                { key: 'faqSection', label: 'Searchable FAQ Accordion', desc: 'Direct host answers on check-in, sumos, luggage & locks' },
+              ].map((item) => {
+                const isVisible = state.sectionVisibility[item.key as keyof typeof state.sectionVisibility];
+
+                return (
+                  <div
+                    key={item.key}
+                    className="p-4 rounded-2xl bg-[#0A241A] border border-white/10 flex items-center justify-between gap-4"
+                  >
+                    <div>
+                      <div className="font-serif font-bold text-sm text-[#F7F4EC]">
+                        {item.label}
+                      </div>
+                      <div className="text-xs text-[#F7F4EC]/60 font-light mt-0.5">
+                        {item.desc}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => toggleSection(item.key as keyof typeof state.sectionVisibility)}
+                      type="button"
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        isVisible ? 'bg-emerald-500' : 'bg-white/20'
+                      }`}
+                      role="switch"
+                      aria-checked={isVisible}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          isVisible ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 5: BROADCAST ANNOUNCEMENT ==================== */}
+        {activeTab === 'broadcast' && (
+          <div className="space-y-6 max-w-3xl animate-in fade-in duration-200">
+            <div>
+              <h2 className="font-serif text-2xl font-bold text-[#F7F4EC]">
+                Mountain Broadcast & Live Notice
+              </h2>
+              <p className="text-xs text-[#F7F4EC]/70">
+                Display an instant top banner notice on the customer website for highway fog warnings, midnight check-in announcements, or special deals.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-[#0A241A] border border-white/10 space-y-5">
+              {/* Active Toggle */}
+              <div className="flex items-center justify-between pb-4 border-b border-white/10">
+                <div>
+                  <div className="text-sm font-semibold text-white">Broadcast Banner Status</div>
+                  <div className="text-xs text-white/60">Toggle to immediately show or hide from website header</div>
+                </div>
+                <button
+                  onClick={() => setAnnouncementActive(!announcementActive)}
+                  type="button"
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                    announcementActive ? 'bg-[#C89A3D]' : 'bg-white/20'
+                  }`}
+                  role="switch"
+                  aria-checked={announcementActive}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
+                      announcementActive ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Message Input */}
+              <div>
+                <label className="block text-xs uppercase tracking-wider font-mono text-[#C89A3D] mb-2">
+                  Broadcast Message
+                </label>
+                <textarea
+                  rows={3}
+                  value={announcementMsg}
+                  onChange={(e) => setAnnouncementMsg(e.target.value)}
+                  placeholder="e.g. ⚠️ Heavy fog on Guwahati-Shillong Highway: 24/7 staff awake for midnight arrivals."
+                  className="w-full p-3 rounded-xl bg-[#071912] border border-white/15 focus:border-[#C89A3D] text-sm text-white placeholder:text-white/30"
+                />
+              </div>
+
+              {/* Ready-made Templates */}
+              <div>
+                <div className="text-xs font-semibold text-[#C89A3D] uppercase tracking-wider mb-2">
+                  1-Click Ready Templates
+                </div>
+                <div className="space-y-2">
+                  {[
+                    { text: '⚠️ Heavy fog alert on Guwahati-Shillong Highway: On-site staff awake 24/7 for midnight arrivals.' },
+                    { text: '🌧️ Monsoon Trekker Haven: High-capacity 42°C geysers running round-the-clock for wet arrivals.' },
+                    { text: '🎉 Weekend Backpacker Group Special: 3+ travelers receive priority lower bunks via WhatsApp.' },
+                  ].map((tpl, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setAnnouncementMsg(tpl.text)}
+                      className="w-full text-left p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-white/80 border border-white/5 transition-colors flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="truncate">{tpl.text}</span>
+                      <span className="text-[10px] text-[#C89A3D] shrink-0 font-mono ml-2">Use Template</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tone Selection */}
+              <div>
+                <label className="block text-xs uppercase tracking-wider font-mono text-[#C89A3D] mb-2">
+                  Notice Type
+                </label>
+                <div className="flex gap-2">
+                  {(['info', 'urgent', 'offer'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setAnnouncementType(t)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
+                        announcementType === t
+                          ? 'bg-[#C89A3D] text-[#071912]'
+                          : 'bg-white/5 text-white/70 hover:bg-white/10'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Save Button */}
+              <button
+                onClick={handleSaveAnnouncement}
+                type="button"
+                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-colors shadow-md cursor-pointer"
+              >
+                Save & Broadcast to Live Website
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 6: SECURITY & PASSWORD ==================== */}
+        {activeTab === 'security' && (
+          <div className="space-y-6 max-w-2xl animate-in fade-in duration-200">
+            <div>
+              <h2 className="font-serif text-2xl font-bold text-[#F7F4EC]">
+                Host Password & Console Security
+              </h2>
+              <p className="text-xs text-[#F7F4EC]/70">
+                Change your admin password or reset console state. Verified Gmail is permanently locked to your official account.
+              </p>
+            </div>
+
+            {/* Change Password Card */}
+            <div className="p-6 rounded-2xl bg-[#0A241A] border border-white/10 space-y-4">
+              <div className="flex items-center gap-3 pb-3 border-b border-white/10">
+                <div className="w-8 h-8 rounded-lg bg-[#123B2A] text-[#C89A3D] flex items-center justify-center">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-white">Change Host Password</div>
+                  <div className="text-xs text-white/60">
+                    Host Gmail: <strong className="text-[#C89A3D]">{state.credentials.email}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {pwdMessage && (
+                <div
+                  className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
+                    pwdMessage.type === 'success'
+                      ? 'bg-emerald-950/60 border border-emerald-500/40 text-emerald-200'
+                      : 'bg-rose-950/60 border border-rose-500/40 text-rose-200'
+                  }`}
+                >
+                  {pwdMessage.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  )}
+                  <span>{pwdMessage.text}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleChangePasswordSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-mono text-[#C89A3D] mb-1">
+                    Current Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={currPassword}
+                    onChange={(e) => setCurrPassword(e.target.value)}
+                    placeholder="Enter current password (default: dormitory56)"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#071912] border border-white/15 focus:border-[#C89A3D] text-sm text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-mono text-[#C89A3D] mb-1">
+                    New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Enter new password (min 5 characters)"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#071912] border border-white/15 focus:border-[#C89A3D] text-sm text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-mono text-[#C89A3D] mb-1">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm new password"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#071912] border border-white/15 focus:border-[#C89A3D] text-sm text-white"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full mt-2 py-3 rounded-xl bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs tracking-wider uppercase transition-colors shadow-md cursor-pointer"
+                >
+                  Update & Save New Password
+                </button>
+              </form>
+            </div>
+
+            {/* Base Price Setting */}
+            <div className="p-6 rounded-2xl bg-[#0A241A] border border-white/10 space-y-3">
+              <div className="text-sm font-semibold text-white">Base Dormitory Rate (INR)</div>
+              <div className="text-xs text-white/60">Adjust standard rate per night across all booking engines.</div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="number"
+                  value={tempPrice}
+                  onChange={(e) => setTempPrice(Number(e.target.value))}
+                  className="w-32 px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white font-mono"
+                />
+                <button
+                  onClick={() => updatePricePerNight(tempPrice)}
+                  type="button"
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors cursor-pointer"
+                >
+                  Update Rate
+                </button>
+              </div>
+            </div>
+
+            {/* Reset Defaults */}
+            <div className="p-6 rounded-2xl bg-rose-950/20 border border-rose-500/30 flex items-center justify-between">
+              <div>
+                <div className="text-sm font-semibold text-rose-200">Reset Console to Verified Defaults</div>
+                <div className="text-xs text-rose-300/70">Restores original photos, bunks, and password (dormitory56).</div>
+              </div>
+              <button
+                onClick={() => {
+                  if (window.confirm('Reset all dormitory data and restore defaults?')) {
+                    resetToDefaults();
+                    alert('Restored default state.');
+                  }
+                }}
+                type="button"
+                className="px-3.5 py-2 rounded-xl bg-rose-800/80 hover:bg-rose-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+              >
+                Reset Defaults
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* ==================== CHECK-IN MODAL ==================== */}
+      {checkInPodId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md bg-[#0A241A] border border-[#C89A3D]/40 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+              <div className="font-serif font-bold text-lg text-white">
+                Check-In Guest &bull; Pod {checkInPodId < 10 ? `0${checkInPodId}` : checkInPodId}
+              </div>
+              <button
+                onClick={() => setCheckInPodId(null)}
+                type="button"
+                className="text-white/60 hover:text-white text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <form onSubmit={handleCheckInSubmit} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Guest Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  placeholder="e.g. Vikramaditya Sen"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Phone / WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={guestPhone}
+                  onChange={(e) => setGuestPhone(e.target.value)}
+                  placeholder="+91 99573 XXXXX"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Check-In Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={checkInDate}
+                    onChange={(e) => setCheckInDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Check-Out Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={checkOutDate}
+                    onChange={(e) => setCheckOutDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Travelers / Members Count
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={4}
+                  value={guestMembers}
+                  onChange={(e) => setGuestMembers(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Notes (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={guestNotes}
+                  onChange={(e) => setGuestNotes(e.target.value)}
+                  placeholder="e.g. Arriving late from Guwahati sumo"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full mt-3 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-colors cursor-pointer"
+              >
+                Confirm Check-In & Mark Booked
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== ADD PHOTO MODAL ==================== */}
+      {isAddPhotoOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md bg-[#0A241A] border border-[#C89A3D]/40 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+              <div className="font-serif font-bold text-lg text-white">
+                Add Photo Template
+              </div>
+              <button
+                onClick={() => setIsAddPhotoOpen(false)}
+                type="button"
+                className="text-white/60 hover:text-white text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <form onSubmit={handleAddPhotoSubmit} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Photo Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={photoTitle}
+                  onChange={(e) => setPhotoTitle(e.target.value)}
+                  placeholder="e.g. Upper Bunk Cozy Linens"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Category
+                </label>
+                <select
+                  value={photoCategory}
+                  onChange={(e) => setPhotoCategory(e.target.value as GalleryPhoto['category'])}
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                >
+                  <option value="Bunks & Privacy">Bunks & Privacy</option>
+                  <option value="Dormitory">Dormitory</option>
+                  <option value="Shillong Experience">Shillong Experience</option>
+                  <option value="Comforts">Comforts</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Upload Photo File (Device / Phone)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="w-full text-xs text-white/70 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#123B2A] file:text-[#C89A3D] hover:file:bg-[#123B2A]/80"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Or Image Web URL
+                </label>
+                <input
+                  type="url"
+                  value={photoSrc}
+                  onChange={(e) => setPhotoSrc(e.target.value)}
+                  placeholder="https://images.unsplash.com/..."
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                />
+              </div>
+
+              {photoSrc && (
+                <div className="relative aspect-video rounded-xl overflow-hidden border border-white/10 bg-black/40">
+                  <img src={photoSrc} alt="Preview" className="w-full h-full object-cover" />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Caption / Description
+                </label>
+                <input
+                  type="text"
+                  value={photoCaption}
+                  onChange={(e) => setPhotoCaption(e.target.value)}
+                  placeholder="Short description of the photo"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full mt-3 py-3 rounded-xl bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs tracking-wider uppercase transition-colors shadow-md cursor-pointer"
+              >
+                Add Photo to Live Website
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,5 +1,5 @@
-﻿import React from 'react';
-import { MapPin, Phone, ArrowUp, IndianRupee, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { MapPin, Phone, ArrowUp, IndianRupee, ShieldCheck, Lock } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/businessData';
 
 export const Footer: React.FC = () => {
@@ -86,21 +86,31 @@ export const Footer: React.FC = () => {
 
         </div>
 
-        {/* Bottom Bar: Copyright & Back to Top */}
+        {/* Bottom Bar: Copyright, Host Console & Back to Top */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F7F4EC]/60">
           <div>
             &copy; 2026 The Shasti&apos;s Dormitory. All rights reserved.
           </div>
 
-          <button
-            onClick={scrollToTop}
-            type="button"
-            className="inline-flex items-center gap-1.5 text-xs text-[#F7F4EC]/75 hover:text-[#C89A3D] transition-colors focus:outline-none"
-            aria-label="Scroll back to top"
-          >
-            <span>Back to top</span>
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-4">
+            <a
+              href="#/admin"
+              className="inline-flex items-center gap-1.5 text-xs text-[#C89A3D]/70 hover:text-[#C89A3D] transition-colors py-1 px-2.5 rounded-full bg-white/[0.04] hover:bg-white/10 font-mono border border-white/10"
+            >
+              <Lock className="w-3 h-3 text-[#C89A3D]" />
+              <span>Host Console</span>
+            </a>
+
+            <button
+              onClick={scrollToTop}
+              type="button"
+              className="inline-flex items-center gap-1.5 text-xs text-[#F7F4EC]/75 hover:text-[#C89A3D] transition-colors focus:outline-none cursor-pointer"
+              aria-label="Scroll back to top"
+            >
+              <span>Back to top</span>
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
       </div>

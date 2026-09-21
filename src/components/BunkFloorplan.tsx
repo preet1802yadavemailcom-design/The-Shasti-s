@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { DoorOpen, ArrowUpRight, ShieldCheck, Zap, Moon, Sparkles, MapPin } from 'lucide-react';
+import { useDorm } from '../context/useDorm';
 
 interface Pod {
   id: string;
@@ -12,20 +13,33 @@ interface Pod {
 }
 
 export const BunkFloorplan: React.FC = () => {
-  const pods: Pod[] = [
-    { id: 'pod-01', name: 'Pod 01', level: 'Lower Bunk', perk: 'Direct floor access & luggage space', status: 'Available', xPos: 1, yPos: 1 },
-    { id: 'pod-02', name: 'Pod 02', level: 'Upper Bunk', perk: 'Top-level solitude & reading nook', status: 'Available', xPos: 1, yPos: 2 },
-    { id: 'pod-03', name: 'Pod 03', level: 'Lower Bunk', perk: 'Closest to bedside window draft', status: 'Available', xPos: 2, yPos: 1 },
-    { id: 'pod-04', name: 'Pod 04', level: 'Upper Bunk', perk: 'High privacy ceiling clearance', status: 'Available', xPos: 2, yPos: 2 },
-    { id: 'pod-05', name: 'Pod 05', level: 'Lower Bunk', perk: 'Quiet corner pod & dual socket', status: 'Available', xPos: 3, yPos: 1 },
-    { id: 'pod-06', name: 'Pod 06', level: 'Upper Bunk', perk: 'Maximum acoustic seclusion', status: 'Available', xPos: 3, yPos: 2 },
-    { id: 'pod-07', name: 'Pod 07', level: 'Lower Bunk', perk: 'Easy access to hot shower hallway', status: 'Available', xPos: 4, yPos: 1 },
-    { id: 'pod-08', name: 'Pod 08', level: 'Upper Bunk', perk: 'Top bunk overlooking pine light', status: 'Available', xPos: 4, yPos: 2 },
-    { id: 'pod-09', name: 'Pod 09', level: 'Lower Bunk', perk: 'Spacious lower level clearance', status: 'Available', xPos: 5, yPos: 1 },
-    { id: 'pod-10', name: 'Pod 10', level: 'Upper Bunk', perk: 'Corner upper sanctuary', status: 'Available', xPos: 5, yPos: 2 },
-  ];
+  const { state } = useDorm();
 
-  const [selectedPod, setSelectedPod] = useState<Pod>(pods[2]); // default Pod 03
+  const pods: Pod[] = useMemo(() => {
+    const rawPods: Pod[] = [
+      { id: 'pod-01', name: 'Pod 01', level: 'Lower Bunk', perk: 'Direct floor access & luggage space', status: 'Available', xPos: 1, yPos: 1 },
+      { id: 'pod-02', name: 'Pod 02', level: 'Upper Bunk', perk: 'Top-level solitude & reading nook', status: 'Available', xPos: 1, yPos: 2 },
+      { id: 'pod-03', name: 'Pod 03', level: 'Lower Bunk', perk: 'Closest to bedside window draft', status: 'Available', xPos: 2, yPos: 1 },
+      { id: 'pod-04', name: 'Pod 04', level: 'Upper Bunk', perk: 'High privacy ceiling clearance', status: 'Available', xPos: 2, yPos: 2 },
+      { id: 'pod-05', name: 'Pod 05', level: 'Lower Bunk', perk: 'Quiet corner pod & dual socket', status: 'Available', xPos: 3, yPos: 1 },
+      { id: 'pod-06', name: 'Pod 06', level: 'Upper Bunk', perk: 'Maximum acoustic seclusion', status: 'Available', xPos: 3, yPos: 2 },
+      { id: 'pod-07', name: 'Pod 07', level: 'Lower Bunk', perk: 'Easy access to hot shower hallway', status: 'Available', xPos: 4, yPos: 1 },
+      { id: 'pod-08', name: 'Pod 08', level: 'Upper Bunk', perk: 'Top bunk overlooking pine light', status: 'Available', xPos: 4, yPos: 2 },
+      { id: 'pod-09', name: 'Pod 09', level: 'Lower Bunk', perk: 'Spacious lower level clearance', status: 'Available', xPos: 5, yPos: 1 },
+      { id: 'pod-10', name: 'Pod 10', level: 'Upper Bunk', perk: 'Corner upper sanctuary', status: 'Available', xPos: 5, yPos: 2 },
+    ];
+
+    return rawPods.map((p, idx) => {
+      const liveBunk = state.bunks[idx];
+      const isBooked = liveBunk ? liveBunk.status === 'booked' : false;
+      return {
+        ...p,
+        status: isBooked ? 'Reserved' : 'Available',
+      };
+    });
+  }, [state.bunks]);
+
+  const [selectedPod, setSelectedPod] = useState<Pod>(pods[0]);
 
   return (
     <section id="floorplan" className="py-20 sm:py-28 bg-[#071912] text-[#F7F4EC] relative overflow-hidden" aria-label="Interactive Dormitory Floorplan">
