@@ -10,11 +10,14 @@ import {
   Clock, 
   KeyRound, 
   CheckCircle2, 
-  AlertTriangle,
-  RotateCcw,
-  Phone,
-  User,
-  LogOut
+  AlertTriangle, 
+  RotateCcw, 
+  Phone, 
+  User, 
+  LogOut,
+  FilePlus2,
+  Calendar,
+  Layers
 } from 'lucide-react';
 import { useDorm } from '../../context/useDorm';
 import type { GalleryPhoto } from '../../types';
@@ -33,6 +36,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
     checkInGuest, 
     checkOutGuest, 
     setBunkStatus, 
+    addPod,
+    deletePod,
+    addHistoricalRecord,
+    deleteHistoricalRecord,
     toggleSection, 
     updateAnnouncement, 
     addPhoto, 
@@ -57,6 +64,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
     return d.toISOString().split('T')[0];
   });
   const [guestNotes, setGuestNotes] = useState('');
+
+  // Add Pod Modal State
+  const [isAddPodOpen, setIsAddPodOpen] = useState(false);
+  const [newPodName, setNewPodName] = useState('');
+  const [newPodTier, setNewPodTier] = useState<'Lower' | 'Upper'>('Lower');
+  const [newPodType, setNewPodType] = useState('Lower Bunk & Direct Luggage Bay');
+
+  // Add History Modal State
+  const [isAddHistoryOpen, setIsAddHistoryOpen] = useState(false);
+  const [histGuestName, setHistGuestName] = useState('');
+  const [histPhone, setHistPhone] = useState('+91 ');
+  const [histPodName, setHistPodName] = useState('Pod 01 (Lower)');
+  const [histMembers, setHistMembers] = useState(1);
+  const [histCheckIn, setHistCheckIn] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 2);
+    return d.toISOString().split('T')[0];
+  });
+  const [histCheckOut, setHistCheckOut] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().split('T')[0];
+  });
+  const [histNights, setHistNights] = useState(1);
+  const [histAmount, setHistAmount] = useState(500);
+  const [histCity, setHistCity] = useState('');
+  const [histIdType, setHistIdType] = useState('Aadhaar Verified');
 
   // History Filter State
   const [historyFilter, setHistoryFilter] = useState<'all' | 'today' | 'yesterday' | 'week' | 'month'>('all');
@@ -103,6 +137,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
     setGuestPhone('+91 ');
     setGuestMembers(1);
     setGuestNotes('');
+  };
+
+  // Handle Add Pod submit
+  const handleAddPodSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newPodName.trim() || `Pod ${state.bunks.length + 1 < 10 ? '0' + (state.bunks.length + 1) : state.bunks.length + 1}`;
+    addPod({
+      name,
+      tier: newPodTier,
+      type: newPodType.trim() || `${newPodTier} Bunk Sanctuary`,
+    });
+    setIsAddPodOpen(false);
+    setNewPodName('');
+  };
+
+  // Handle Add History Record submit
+  const handleAddHistorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!histGuestName.trim()) return;
+
+    addHistoricalRecord({
+      guestName: histGuestName.trim(),
+      phone: histPhone.trim(),
+      podName: histPodName,
+      members: histMembers,
+      checkInDate: histCheckIn,
+      checkOutDate: histCheckOut,
+      durationNights: histNights,
+      amountPaid: histAmount,
+      originCity: histCity.trim() || 'Verified Guest',
+      idProofType: histIdType,
+    });
+
+    setIsAddHistoryOpen(false);
+    setHistGuestName('');
+    setHistPhone('+91 ');
+    setHistCity('');
   };
 
   // Filtered History
@@ -285,7 +356,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
             <button
               onClick={onBackToPublic}
               type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#F7F4EC] border border-white/10 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#F7F4EC] border border-white/10 transition-colors cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[#C89A3D]" />
               <span className="hidden sm:inline">View Public Website</span>
@@ -294,7 +365,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
             <button
               onClick={logout}
               type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-950/40 hover:bg-red-900/60 text-red-200 border border-red-800/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-950/40 hover:bg-red-900/60 text-red-200 border border-red-800/40 transition-colors cursor-pointer"
               title="Log out from console"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -308,8 +379,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
       <nav className="bg-[#071912] border-b border-white/10 px-4 sm:px-8 py-2 sticky top-[61px] z-30 overflow-x-auto">
         <div className="max-w-7xl mx-auto flex items-center gap-1 sm:gap-2 min-w-max">
           {[
-            { id: 'inventory', label: '🛏️ Live Bunks (Pods 01–10)', badge: `${stats.availableCount} free` },
-            { id: 'history', label: '📊 Guest Ledger & Yesterday Stats', badge: `${state.history.length}` },
+            { id: 'inventory', label: `🛏️ Live Bunks (${state.bunks.length} Pods)`, badge: `${stats.availableCount} free` },
+            { id: 'history', label: '📊 Guest Ledger & Past Stays', badge: `${state.history.length}` },
             { id: 'media', label: '🖼️ Gallery Media CMS', badge: `${state.photos.length}` },
             { id: 'visibility', label: '🎛️ Section Visibility (No-Code)' },
             { id: 'broadcast', label: '📢 Mountain Broadcast' },
@@ -319,7 +390,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
               key={tab.id}
               onClick={() => setActiveTab(tab.id as TabType)}
               type="button"
-              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2 ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2 cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-[#C89A3D] text-[#071912] font-semibold shadow-md'
                   : 'text-[#F7F4EC]/75 hover:text-[#F7F4EC] hover:bg-white/5'
@@ -358,7 +429,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                 <div className="text-3xl font-bold font-serif text-[#F7F4EC]">
                   {stats.availableCount} <span className="text-sm font-normal text-white/50">/ {stats.totalBunks}</span>
                 </div>
-                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Ready for incoming walk-ins</p>
+                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Ready for incoming travelers</p>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#0A241A] border border-amber-500/30 shadow-md">
@@ -369,7 +440,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                 <div className="text-3xl font-bold font-serif text-[#F7F4EC]">
                   {stats.bookedCount} <span className="text-sm font-normal text-white/50">/ {stats.totalBunks}</span>
                 </div>
-                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Guests currently sleeping</p>
+                <p className="text-[11px] text-[#F7F4EC]/60 mt-1">Guests currently staying</p>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#0A241A] border border-blue-500/30 shadow-md">
@@ -395,41 +466,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
               </div>
             </div>
 
-            {/* 10-Pod Operational Grid */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h2 className="font-serif text-xl font-bold text-[#F7F4EC]">
-                    Live Pods 01 to 10 Operations
-                  </h2>
-                  <p className="text-xs text-[#F7F4EC]/70">
-                    Click any pod to check in a guest or free up the bunk. Updates are live on the customer site immediately.
-                  </p>
-                </div>
+            {/* Operational Grid Header with Add Pod Template Button */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#F7F4EC]">
+                  Live Pods Inventory ({state.bunks.length} Active Bunks)
+                </h2>
+                <p className="text-xs text-[#F7F4EC]/70">
+                  Real actual bunks only. Use &ldquo;+ Add New Pod Template&rdquo; to add Pod 11, Pod 12, or expand capacity anytime without writing code.
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                {state.bunks.map((bunk) => {
-                  const isBooked = bunk.status === 'booked';
-                  const isMaint = bunk.status === 'maintenance';
+              <button
+                onClick={() => {
+                  setNewPodName(`Pod ${state.bunks.length + 1 < 10 ? '0' + (state.bunks.length + 1) : state.bunks.length + 1}`);
+                  setIsAddPodOpen(true);
+                }}
+                type="button"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>+ Add New Pod Template</span>
+              </button>
+            </div>
 
-                  return (
-                    <div
-                      key={bunk.id}
-                      className={`p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
-                        isBooked
-                          ? 'bg-amber-950/20 border-amber-500/40 shadow-sm'
-                          : isMaint
-                          ? 'bg-rose-950/20 border-rose-500/40'
-                          : 'bg-[#0A241A] border-emerald-500/30 hover:border-emerald-400/60'
-                      }`}
-                    >
-                      <div>
-                        {/* Pod Card Header */}
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-serif font-bold text-lg text-[#F7F4EC]">
-                            {bunk.name}
-                          </span>
+            {/* Bunk Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+              {state.bunks.map((bunk) => {
+                const isBooked = bunk.status === 'booked';
+                const isMaint = bunk.status === 'maintenance';
+
+                return (
+                  <div
+                    key={bunk.id}
+                    className={`p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
+                      isBooked
+                        ? 'bg-amber-950/20 border-amber-500/40 shadow-sm'
+                        : isMaint
+                        ? 'bg-rose-950/20 border-rose-500/40'
+                        : 'bg-[#0A241A] border-emerald-500/30 hover:border-emerald-400/60'
+                    }`}
+                  >
+                    <div>
+                      {/* Pod Card Header */}
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-serif font-bold text-lg text-[#F7F4EC]">
+                          {bunk.name}
+                        </span>
+                        <div className="flex items-center gap-1.5">
                           <span
                             className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full font-semibold ${
                               isBooked
@@ -441,87 +525,102 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                           >
                             {bunk.status}
                           </span>
-                        </div>
 
-                        <div className="text-[11px] text-[#C89A3D] font-medium mb-3">
-                          {bunk.tier} Bunk Pod
+                          {state.bunks.length > 1 && (
+                            <button
+                              onClick={() => {
+                                if (window.confirm(`Delete ${bunk.name} from inventory?`)) {
+                                  deletePod(bunk.id);
+                                }
+                              }}
+                              type="button"
+                              className="p-1 rounded text-white/30 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
+                              title={`Delete ${bunk.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
-
-                        {/* Guest Details If Booked */}
-                        {isBooked && bunk.currentGuest ? (
-                          <div className="p-2.5 rounded-xl bg-black/30 border border-white/5 space-y-1 text-xs mb-3">
-                            <div className="font-semibold text-white truncate flex items-center gap-1.5">
-                              <User className="w-3 h-3 text-[#C89A3D]" />
-                              <span>{bunk.currentGuest.name}</span>
-                            </div>
-                            <div className="text-[11px] text-white/70 truncate flex items-center gap-1.5">
-                              <Phone className="w-3 h-3 text-emerald-400" />
-                              <span>{bunk.currentGuest.phone}</span>
-                            </div>
-                            <div className="text-[10px] text-white/50 flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-[#C89A3D]" />
-                              <span>Out: {bunk.currentGuest.checkOut}</span>
-                            </div>
-                            {bunk.currentGuest.notes && (
-                              <div className="text-[10px] text-amber-200/80 italic pt-1 truncate">
-                                &ldquo;{bunk.currentGuest.notes}&rdquo;
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="py-5 text-center text-xs text-white/40">
-                            Ready for guest check-in
-                          </div>
-                        )}
                       </div>
 
-                      {/* Card Action Buttons */}
-                      <div className="pt-3 border-t border-white/10 space-y-1.5">
-                        {isBooked ? (
-                          <button
-                            onClick={() => checkOutGuest(bunk.id)}
-                            type="button"
-                            className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <UserCheck className="w-3.5 h-3.5" />
-                            <span>Check-Out (Free Up)</span>
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              setCheckInPodId(bunk.id);
-                              setGuestName('');
-                              setGuestPhone('+91 ');
-                            }}
-                            type="button"
-                            className="w-full py-2 px-3 rounded-lg bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Check-In Guest</span>
-                          </button>
-                        )}
+                      <div className="text-[11px] text-[#C89A3D] font-medium mb-3">
+                        {bunk.tier} Bunk Pod &bull; {bunk.type}
+                      </div>
 
-                        <div className="grid grid-cols-2 gap-1 text-[10px]">
-                          <button
-                            onClick={() => setBunkStatus(bunk.id, isBooked ? 'available' : 'booked')}
-                            type="button"
-                            className="py-1 rounded bg-white/5 hover:bg-white/10 text-white/70"
-                          >
-                            {isBooked ? 'Set Free' : 'Quick Book'}
-                          </button>
-                          <button
-                            onClick={() => setBunkStatus(bunk.id, isMaint ? 'available' : 'maintenance')}
-                            type="button"
-                            className="py-1 rounded bg-white/5 hover:bg-white/10 text-white/70"
-                          >
-                            {isMaint ? 'Cleaned' : 'Maintenance'}
-                          </button>
+                      {/* Guest Details If Booked */}
+                      {isBooked && bunk.currentGuest ? (
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/5 space-y-1 text-xs mb-3">
+                          <div className="font-semibold text-white truncate flex items-center gap-1.5">
+                            <User className="w-3 h-3 text-[#C89A3D]" />
+                            <span>{bunk.currentGuest.name}</span>
+                          </div>
+                          <div className="text-[11px] text-white/70 truncate flex items-center gap-1.5">
+                            <Phone className="w-3 h-3 text-emerald-400" />
+                            <span>{bunk.currentGuest.phone}</span>
+                          </div>
+                          <div className="text-[10px] text-white/50 flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-[#C89A3D]" />
+                            <span>Out: {bunk.currentGuest.checkOut}</span>
+                          </div>
+                          {bunk.currentGuest.notes && (
+                            <div className="text-[10px] text-amber-200/80 italic pt-1 truncate">
+                              &ldquo;{bunk.currentGuest.notes}&rdquo;
+                            </div>
+                          )}
                         </div>
+                      ) : (
+                        <div className="py-5 text-center text-xs text-white/40">
+                          Ready for real guest check-in
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Card Action Buttons */}
+                    <div className="pt-3 border-t border-white/10 space-y-1.5">
+                      {isBooked ? (
+                        <button
+                          onClick={() => checkOutGuest(bunk.id)}
+                          type="button"
+                          className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>Check-Out (Free Up)</span>
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setCheckInPodId(bunk.id);
+                            setGuestName('');
+                            setGuestPhone('+91 ');
+                          }}
+                          type="button"
+                          className="w-full py-2 px-3 rounded-lg bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Check-In Guest</span>
+                        </button>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-1 text-[10px]">
+                        <button
+                          onClick={() => setBunkStatus(bunk.id, isBooked ? 'available' : 'booked')}
+                          type="button"
+                          className="py-1 rounded bg-white/5 hover:bg-white/10 text-white/70 cursor-pointer"
+                        >
+                          {isBooked ? 'Set Free' : 'Quick Book'}
+                        </button>
+                        <button
+                          onClick={() => setBunkStatus(bunk.id, isMaint ? 'available' : 'maintenance')}
+                          type="button"
+                          className="py-1 rounded bg-white/5 hover:bg-white/10 text-white/70 cursor-pointer"
+                        >
+                          {isMaint ? 'Cleaned' : 'Maintenance'}
+                        </button>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -529,7 +628,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
         {/* ==================== TAB 2: HISTORICAL GUEST LEDGER ==================== */}
         {activeTab === 'history' && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Header & Sadar PS Download Button */}
+            {/* Header, Add History Template & Sadar PS Download Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="font-serif text-2xl font-bold text-[#F7F4EC]">
@@ -540,14 +639,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                 </p>
               </div>
 
-              <button
-                onClick={handleDownloadPoliceCsv}
-                type="button"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Export Sadar PS Register (CSV)</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setIsAddHistoryOpen(true)}
+                  type="button"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer border border-white/10"
+                >
+                  <FilePlus2 className="w-4 h-4 text-[#C89A3D]" />
+                  <span>+ Log Past Stay</span>
+                </button>
+
+                <button
+                  onClick={handleDownloadPoliceCsv}
+                  disabled={filteredHistory.length === 0}
+                  type="button"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export Sadar PS Register (CSV)</span>
+                </button>
+              </div>
             </div>
 
             {/* Timeframe Filter Buttons & Search */}
@@ -618,13 +729,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                       <th className="py-3 px-4">Amount</th>
                       <th className="py-3 px-4">Origin & ID</th>
                       <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
                     {filteredHistory.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-8 text-center text-white/40">
-                          No booking history found for this timeframe.
+                        <td colSpan={10} className="py-12 text-center text-white/40">
+                          <p className="font-serif text-sm text-white/60 mb-1">No guest history recorded yet</p>
+                          <p className="text-xs text-white/40">
+                            Whenever a guest checks out from Live Bunks, or when you click &ldquo;+ Log Past Stay&rdquo;, records will appear here.
+                          </p>
                         </td>
                       </tr>
                     ) : (
@@ -650,6 +765,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                               {rec.status}
                             </span>
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              onClick={() => {
+                                if (window.confirm('Delete this record from history?')) {
+                                  deleteHistoricalRecord(rec.id);
+                                }
+                              }}
+                              type="button"
+                              className="p-1 rounded text-white/30 hover:text-rose-400 transition-colors"
+                              title="Delete record"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </td>
                         </tr>
                       ))
@@ -757,7 +886,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
                 { key: 'curtainSimulator', label: 'Privacy Curtain & Lamp Simulator', desc: 'Interactive draggable blackout curtain and bedside lamp toggle' },
-                { key: 'bunkFloorplan', label: '2D Bunk Architectural Floorplan', desc: 'Blueprint schematic of Pods 01 to 10 with live availability' },
+                { key: 'bunkFloorplan', label: '2D Bunk Architectural Floorplan', desc: 'Blueprint schematic of Pods with live availability' },
                 { key: 'tripCalculator', label: 'Meghalaya Trip Budget Calculator', desc: 'Interactive nights & tour savings calculator with WhatsApp export' },
                 { key: 'amenities', label: 'Curated Amenities & Hot Shower Gauge', desc: 'Live radar, 42°C geyser gauge, and 95 Mbps Wi-Fi pulse' },
                 { key: 'transitGuide', label: 'Mountain Transit Guide & Sumo Math', desc: 'Taxi savings breakdown and routes from Guwahati & Cherrapunji' },
@@ -1036,13 +1165,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
             <div className="p-6 rounded-2xl bg-rose-950/20 border border-rose-500/30 flex items-center justify-between">
               <div>
                 <div className="text-sm font-semibold text-rose-200">Reset Console to Verified Defaults</div>
-                <div className="text-xs text-rose-300/70">Restores original photos, bunks, and password (dormitory56).</div>
+                <div className="text-xs text-rose-300/70">Restores original verified 10 bunks, clean state, and password (dormitory56).</div>
               </div>
               <button
                 onClick={() => {
-                  if (window.confirm('Reset all dormitory data and restore defaults?')) {
+                  if (window.confirm('Reset all dormitory data and restore verified defaults?')) {
                     resetToDefaults();
-                    alert('Restored default state.');
+                    alert('Restored clean default state.');
                   }
                 }}
                 type="button"
@@ -1054,6 +1183,277 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
           </div>
         )}
       </main>
+
+      {/* ==================== ADD NEW POD MODAL ==================== */}
+      {isAddPodOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md bg-[#0A241A] border border-[#C89A3D]/40 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-[#123B2A] text-[#C89A3D] flex items-center justify-center">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <h3 className="font-serif font-bold text-lg text-white">
+                  Add New Bunk Pod Template
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsAddPodOpen(false)}
+                type="button"
+                className="text-white/60 hover:text-white text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <form onSubmit={handleAddPodSubmit} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Pod Identifier / Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newPodName}
+                  onChange={(e) => setNewPodName(e.target.value)}
+                  placeholder="e.g. Pod 11, Deluxe Pod A"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Bunk Tier / Level
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Lower', 'Upper'] as const).map((tier) => (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => {
+                        setNewPodTier(tier);
+                        setNewPodType(tier === 'Lower' ? 'Lower Bunk & Direct Luggage Bay' : 'Upper Bunk Sanctuary');
+                      }}
+                      className={`py-2 px-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer border ${
+                        newPodTier === tier
+                          ? 'bg-[#C89A3D] text-[#071912] border-[#C89A3D]'
+                          : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      {tier} Bunk
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Pod Description / Perks
+                </label>
+                <input
+                  type="text"
+                  value={newPodType}
+                  onChange={(e) => setNewPodType(e.target.value)}
+                  placeholder="e.g. Lower Bunk & Direct Luggage Bay"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs text-white/70">
+                New pod will immediately be added to live inventory with status <strong className="text-emerald-400">Available</strong>.
+              </div>
+
+              <button
+                type="submit"
+                className="w-full mt-3 py-3 rounded-xl bg-[#C89A3D] hover:bg-[#D8AA4D] text-[#071912] font-semibold text-xs tracking-wider uppercase transition-colors cursor-pointer shadow-md"
+              >
+                Create Pod &amp; Add to Inventory
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== LOG PAST STAY MODAL ==================== */}
+      {isAddHistoryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md bg-[#0A241A] border border-[#C89A3D]/40 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-[#123B2A] text-[#C89A3D] flex items-center justify-center">
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <h3 className="font-serif font-bold text-lg text-white">
+                  Log Past Stay Template
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsAddHistoryOpen(false)}
+                type="button"
+                className="text-white/60 hover:text-white text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <form onSubmit={handleAddHistorySubmit} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Guest Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={histGuestName}
+                  onChange={(e) => setHistGuestName(e.target.value)}
+                  placeholder="e.g. Subhashish Roy"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                  Phone / WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={histPhone}
+                  onChange={(e) => setHistPhone(e.target.value)}
+                  placeholder="+91 99573 XXXXX"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Pod Stayed
+                  </label>
+                  <select
+                    value={histPodName}
+                    onChange={(e) => setHistPodName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                  >
+                    {state.bunks.map((b) => (
+                      <option key={b.id} value={`${b.name} (${b.tier})`}>
+                        {b.name} ({b.tier})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Travelers Count
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={histMembers}
+                    onChange={(e) => setHistMembers(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Check-In Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={histCheckIn}
+                    onChange={(e) => setHistCheckIn(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Check-Out Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={histCheckOut}
+                    onChange={(e) => setHistCheckOut(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Nights Stayed
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={histNights}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      setHistNights(n);
+                      setHistAmount(n * histMembers * state.pricePerNight);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Amount Paid (INR)
+                  </label>
+                  <input
+                    type="number"
+                    value={histAmount}
+                    onChange={(e) => setHistAmount(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-sm text-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    Origin City
+                  </label>
+                  <input
+                    type="text"
+                    value={histCity}
+                    onChange={(e) => setHistCity(e.target.value)}
+                    placeholder="e.g. Guwahati, Kolkata"
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-[#C89A3D] mb-1">
+                    ID Proof
+                  </label>
+                  <select
+                    value={histIdType}
+                    onChange={(e) => setHistIdType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#071912] border border-white/15 text-xs text-white"
+                  >
+                    <option value="Aadhaar Verified">Aadhaar Verified</option>
+                    <option value="Passport Verified">Passport Verified</option>
+                    <option value="Driving License">Driving License</option>
+                    <option value="Voter ID">Voter ID</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full mt-3 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-colors cursor-pointer shadow-md"
+              >
+                Save to Guest Archive
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ==================== CHECK-IN MODAL ==================== */}
       {checkInPodId !== null && (
@@ -1157,7 +1557,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
 
               <button
                 type="submit"
-                className="w-full mt-3 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-colors cursor-pointer"
+                className="w-full mt-3 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wider uppercase transition-colors cursor-pointer shadow-md"
               >
                 Confirm Check-In & Mark Booked
               </button>

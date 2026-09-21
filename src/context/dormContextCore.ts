@@ -16,6 +16,10 @@ export interface DormContextType {
   checkInGuest: (podId: number, guestData: { name: string; phone: string; checkIn: string; checkOut: string; members: number; notes?: string }) => void;
   checkOutGuest: (podId: number) => void;
   setBunkStatus: (podId: number, status: BunkStatus) => void;
+  addPod: (podData: { name: string; tier: 'Lower' | 'Upper'; type?: string }) => void;
+  deletePod: (podId: number) => void;
+  addHistoricalRecord: (record: { guestName: string; phone: string; podName: string; members: number; checkInDate: string; checkOutDate: string; durationNights: number; amountPaid: number; originCity?: string; idProofType?: string }) => void;
+  deleteHistoricalRecord: (id: string) => void;
   toggleSection: (sectionKey: keyof SectionVisibilityMap) => void;
   updateAnnouncement: (notice: Partial<AnnouncementNotice>) => void;
   addPhoto: (photo: GalleryPhoto) => void;

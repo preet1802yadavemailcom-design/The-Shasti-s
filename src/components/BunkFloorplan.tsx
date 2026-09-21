@@ -8,38 +8,52 @@ interface Pod {
   level: 'Lower Bunk' | 'Upper Bunk';
   perk: string;
   status: 'Available' | 'Reserved';
-  xPos: number; // grid position
+  xPos: number;
   yPos: number;
 }
+
+const DEFAULT_PERKS: Record<number, string> = {
+  1: 'Direct floor access & luggage space',
+  2: 'Top-level solitude & reading nook',
+  3: 'Closest to bedside window draft',
+  4: 'High privacy ceiling clearance',
+  5: 'Quiet corner pod & dual socket',
+  6: 'Maximum acoustic seclusion',
+  7: 'Easy access to hot shower hallway',
+  8: 'Top bunk overlooking pine light',
+  9: 'Spacious lower level clearance',
+  10: 'Corner upper sanctuary',
+};
 
 export const BunkFloorplan: React.FC = () => {
   const { state } = useDorm();
 
   const pods: Pod[] = useMemo(() => {
-    const rawPods: Pod[] = [
-      { id: 'pod-01', name: 'Pod 01', level: 'Lower Bunk', perk: 'Direct floor access & luggage space', status: 'Available', xPos: 1, yPos: 1 },
-      { id: 'pod-02', name: 'Pod 02', level: 'Upper Bunk', perk: 'Top-level solitude & reading nook', status: 'Available', xPos: 1, yPos: 2 },
-      { id: 'pod-03', name: 'Pod 03', level: 'Lower Bunk', perk: 'Closest to bedside window draft', status: 'Available', xPos: 2, yPos: 1 },
-      { id: 'pod-04', name: 'Pod 04', level: 'Upper Bunk', perk: 'High privacy ceiling clearance', status: 'Available', xPos: 2, yPos: 2 },
-      { id: 'pod-05', name: 'Pod 05', level: 'Lower Bunk', perk: 'Quiet corner pod & dual socket', status: 'Available', xPos: 3, yPos: 1 },
-      { id: 'pod-06', name: 'Pod 06', level: 'Upper Bunk', perk: 'Maximum acoustic seclusion', status: 'Available', xPos: 3, yPos: 2 },
-      { id: 'pod-07', name: 'Pod 07', level: 'Lower Bunk', perk: 'Easy access to hot shower hallway', status: 'Available', xPos: 4, yPos: 1 },
-      { id: 'pod-08', name: 'Pod 08', level: 'Upper Bunk', perk: 'Top bunk overlooking pine light', status: 'Available', xPos: 4, yPos: 2 },
-      { id: 'pod-09', name: 'Pod 09', level: 'Lower Bunk', perk: 'Spacious lower level clearance', status: 'Available', xPos: 5, yPos: 1 },
-      { id: 'pod-10', name: 'Pod 10', level: 'Upper Bunk', perk: 'Corner upper sanctuary', status: 'Available', xPos: 5, yPos: 2 },
-    ];
-
-    return rawPods.map((p, idx) => {
-      const liveBunk = state.bunks[idx];
-      const isBooked = liveBunk ? liveBunk.status === 'booked' : false;
+    return state.bunks.map((bunk, idx) => {
+      const isUpper = bunk.tier === 'Upper';
+      const perk = DEFAULT_PERKS[bunk.id] || (isUpper ? 'Upper level quiet pod with dedicated lamp & plug' : 'Lower level spacious bunk with under-bed storage');
       return {
-        ...p,
-        status: isBooked ? 'Reserved' : 'Available',
+        id: `pod-${String(bunk.id).padStart(2, '0')}`,
+        name: bunk.name,
+        level: isUpper ? 'Upper Bunk' : 'Lower Bunk',
+        perk,
+        status: bunk.status === 'booked' ? 'Reserved' : 'Available',
+        xPos: Math.floor(idx / 2) + 1,
+        yPos: (idx % 2) + 1,
       };
     });
   }, [state.bunks]);
 
-  const [selectedPod, setSelectedPod] = useState<Pod>(pods[0]);
+  const [selectedPodId, setSelectedPodId] = useState<string>('pod-01');
+  const selectedPod = pods.find(p => p.id === selectedPodId) || pods[0] || {
+    id: 'pod-01',
+    name: 'Pod 01',
+    level: 'Lower Bunk' as const,
+    perk: 'Direct floor access & luggage space',
+    status: 'Available' as const,
+    xPos: 1,
+    yPos: 1,
+  };
 
   return (
     <section id="floorplan" className="py-20 sm:py-28 bg-[#071912] text-[#F7F4EC] relative overflow-hidden" aria-label="Interactive Dormitory Floorplan">
@@ -117,7 +131,7 @@ export const BunkFloorplan: React.FC = () => {
                     <button
                       key={pod.id}
                       type="button"
-                      onClick={() => setSelectedPod(pod)}
+                      onClick={() => setSelectedPodId(pod.id)}
                       className={`relative p-3.5 sm:p-4 rounded-xl text-left transition-all duration-200 border group focus:outline-none ${
                         isSelected
                           ? 'bg-[#C89A3D] text-[#071912] border-[#C89A3D] shadow-xl scale-105 ring-4 ring-[#C89A3D]/30 z-20'
@@ -131,7 +145,7 @@ export const BunkFloorplan: React.FC = () => {
                         }`}>
                           {isUpper ? 'Upper' : 'Lower'}
                         </span>
-                        <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-[#071912]' : 'bg-[#25D366]'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-[#071912]' : pod.status === 'Reserved' ? 'bg-[#EF4444]' : 'bg-[#25D366]'}`} />
                       </div>
 
                       {/* Pod Name */}
@@ -142,7 +156,7 @@ export const BunkFloorplan: React.FC = () => {
                       <div className={`text-[10px] mt-1 line-clamp-1 font-light ${
                         isSelected ? 'text-[#071912]/80' : 'text-[#F7F4EC]/60'
                       }`}>
-                        Curtained Pod
+                        {pod.status === 'Reserved' ? 'Booked' : 'Available'}
                       </div>
                     </button>
                   );
@@ -161,7 +175,7 @@ export const BunkFloorplan: React.FC = () => {
             {/* Bottom Blueprint Note */}
             <div className="mt-4 flex items-center justify-between text-[11px] text-[#F7F4EC]/60 font-light">
               <span>* Each pod is equipped with full blackout privacy curtains, reading lamp, and charging plug.</span>
-              <span className="font-mono text-[#C89A3D]">All Pods: ₹500/night</span>
+              <span className="font-mono text-[#C89A3D]">All Pods: ₹{state.pricePerNight || 500}/night</span>
             </div>
 
           </div>
@@ -203,18 +217,28 @@ export const BunkFloorplan: React.FC = () => {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <div className="text-[10px] uppercase tracking-wider text-[#4F5E56]">Nightly Rate</div>
-                <div className="font-serif text-2xl font-bold text-[#123B2A]">₹500</div>
+                <div className="font-serif text-2xl font-bold text-[#123B2A]">₹{state.pricePerNight || 500}</div>
               </div>
-              <span className="text-xs text-[#0F6030] font-bold bg-[#25D366]/20 px-2.5 py-1 rounded-full">
-                Available Tonight
-              </span>
+              {selectedPod.status === 'Reserved' ? (
+                <span className="text-xs text-[#DC2626] font-bold bg-[#EF4444]/20 px-2.5 py-1 rounded-full">
+                  Reserved Tonight
+                </span>
+              ) : (
+                <span className="text-xs text-[#0F6030] font-bold bg-[#25D366]/20 px-2.5 py-1 rounded-full">
+                  Available Tonight
+                </span>
+              )}
             </div>
 
             <a
               href="#booking"
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#123B2A] text-[#F7F4EC] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#0A241A] transition-colors shadow-md"
+              className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl text-xs font-semibold uppercase tracking-[0.18em] transition-colors shadow-md ${
+                selectedPod.status === 'Reserved'
+                  ? 'bg-[#4F5E56] text-[#F7F4EC] hover:bg-[#1C2923]'
+                  : 'bg-[#123B2A] text-[#F7F4EC] hover:bg-[#0A241A]'
+              }`}
             >
-              <span>Select {selectedPod.name} in Booking</span>
+              <span>{selectedPod.status === 'Reserved' ? 'Inquire for Next Dates' : `Select ${selectedPod.name} in Booking`}</span>
               <ArrowUpRight className="w-4 h-4 text-[#C89A3D]" />
             </a>
           </div>

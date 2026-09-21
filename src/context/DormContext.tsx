@@ -12,8 +12,8 @@ import type {
 import type { GalleryPhoto } from '../types';
 import { GALLERY_PHOTOS, BUSINESS_INFO } from '../data/businessData';
 
-const STORAGE_KEY = 'the_shastis_dorm_store_v2';
-const AUTH_SESSION_KEY = 'the_shastis_admin_session_v2';
+const STORAGE_KEY = 'the_shastis_dorm_store_v3';
+const AUTH_SESSION_KEY = 'the_shastis_admin_session_v3';
 
 function getRelativeDateString(daysOffset: number): string {
   const d = new Date();
@@ -26,161 +26,22 @@ const DEFAULT_CREDENTIALS: AdminCredentials = {
   passwordHash: 'dormitory56',
 };
 
+// Clean, verified 10-pod initial dormitory state with zero dummy guests
 const DEFAULT_BUNKS: BunkPod[] = [
   { id: 1, name: 'Pod 01', tier: 'Lower', type: 'Lower Bunk & Direct Luggage Bay', status: 'available' },
   { id: 2, name: 'Pod 02', tier: 'Upper', type: 'Upper Bunk Sanctuary', status: 'available' },
-  { 
-    id: 3, 
-    name: 'Pod 03', 
-    tier: 'Lower', 
-    type: 'Lower Bunk & Direct Luggage Bay', 
-    status: 'booked',
-    currentGuest: {
-      name: 'Anirudh Roy',
-      phone: '+91 98310 44521',
-      checkIn: getRelativeDateString(-1),
-      checkOut: getRelativeDateString(1),
-      members: 1,
-      notes: 'Late arrival from Guwahati sumo'
-    }
-  },
+  { id: 3, name: 'Pod 03', tier: 'Lower', type: 'Lower Bunk & Direct Luggage Bay', status: 'available' },
   { id: 4, name: 'Pod 04', tier: 'Upper', type: 'Upper Bunk Sanctuary', status: 'available' },
   { id: 5, name: 'Pod 05', tier: 'Lower', type: 'Lower Bunk & Direct Luggage Bay', status: 'available' },
   { id: 6, name: 'Pod 06', tier: 'Upper', type: 'Upper Bunk Sanctuary', status: 'available' },
-  { 
-    id: 7, 
-    name: 'Pod 07', 
-    tier: 'Lower', 
-    type: 'Lower Bunk & Direct Luggage Bay', 
-    status: 'booked',
-    currentGuest: {
-      name: 'Tenzing & Friend',
-      phone: '+91 94361 77890',
-      checkIn: getRelativeDateString(0),
-      checkOut: getRelativeDateString(2),
-      members: 2,
-      notes: 'Trekking to Double Decker Root Bridge'
-    }
-  },
+  { id: 7, name: 'Pod 07', tier: 'Lower', type: 'Lower Bunk & Direct Luggage Bay', status: 'available' },
   { id: 8, name: 'Pod 08', tier: 'Upper', type: 'Upper Bunk Sanctuary', status: 'available' },
   { id: 9, name: 'Pod 09', tier: 'Lower', type: 'Lower Bunk & Direct Luggage Bay', status: 'available' },
   { id: 10, name: 'Pod 10', tier: 'Upper', type: 'Upper Bunk Sanctuary', status: 'available' },
 ];
 
-const DEFAULT_HISTORY: GuestHistoryRecord[] = [
-  {
-    id: 'gst-hist-101',
-    guestName: 'Priyanka Sharma',
-    phone: '+91 98765 43210',
-    members: 2,
-    podId: 1,
-    podName: 'Pod 01 (Lower)',
-    checkInDate: getRelativeDateString(-3),
-    checkOutDate: getRelativeDateString(-1),
-    durationNights: 2,
-    amountPaid: 2000,
-    status: 'Checked-Out',
-    originCity: 'Guwahati, Assam',
-    idProofType: 'Aadhaar Verified',
-    timestamp: new Date(Date.now() - 86400000).toISOString(),
-  },
-  {
-    id: 'gst-hist-102',
-    guestName: 'Marcus Weber',
-    phone: '+49 176 1234567',
-    members: 1,
-    podId: 5,
-    podName: 'Pod 05 (Lower)',
-    checkInDate: getRelativeDateString(-2),
-    checkOutDate: getRelativeDateString(-1),
-    durationNights: 1,
-    amountPaid: 500,
-    status: 'Checked-Out',
-    originCity: 'Munich, Germany',
-    idProofType: 'Passport Verified',
-    timestamp: new Date(Date.now() - 86400000).toISOString(),
-  },
-  {
-    id: 'gst-hist-103',
-    guestName: 'Rohan & Sneha Patel',
-    phone: '+91 94231 88990',
-    members: 2,
-    podId: 3,
-    podName: 'Pod 03 (Lower)',
-    checkInDate: getRelativeDateString(-6),
-    checkOutDate: getRelativeDateString(-4),
-    durationNights: 2,
-    amountPaid: 2000,
-    status: 'Checked-Out',
-    originCity: 'Ahmedabad, Gujarat',
-    idProofType: 'Aadhaar Verified',
-    timestamp: new Date(Date.now() - 4 * 86400000).toISOString(),
-  },
-  {
-    id: 'gst-hist-104',
-    guestName: 'David Lyngdoh',
-    phone: '+91 94361 02938',
-    members: 1,
-    podId: 9,
-    podName: 'Pod 09 (Lower)',
-    checkInDate: getRelativeDateString(-7),
-    checkOutDate: getRelativeDateString(-5),
-    durationNights: 2,
-    amountPaid: 1000,
-    status: 'Checked-Out',
-    originCity: 'Jowai, Meghalaya',
-    idProofType: 'Voter ID Verified',
-    timestamp: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: 'gst-hist-105',
-    guestName: 'Kavita Sen',
-    phone: '+91 98300 11223',
-    members: 1,
-    podId: 2,
-    podName: 'Pod 02 (Upper)',
-    checkInDate: getRelativeDateString(-8),
-    checkOutDate: getRelativeDateString(-6),
-    durationNights: 2,
-    amountPaid: 1000,
-    status: 'Checked-Out',
-    originCity: 'Kolkata, WB',
-    idProofType: 'Aadhaar Verified',
-    timestamp: new Date(Date.now() - 6 * 86400000).toISOString(),
-  },
-  {
-    id: 'gst-hist-106',
-    guestName: 'Arun & Vikram Group',
-    phone: '+91 97110 33445',
-    members: 4,
-    podId: 4,
-    podName: 'Pods 04-07 (Group)',
-    checkInDate: getRelativeDateString(-16),
-    checkOutDate: getRelativeDateString(-13),
-    durationNights: 3,
-    amountPaid: 6000,
-    status: 'Checked-Out',
-    originCity: 'Bengaluru, Karnataka',
-    idProofType: 'Driving License',
-    timestamp: new Date(Date.now() - 13 * 86400000).toISOString(),
-  },
-  {
-    id: 'gst-hist-107',
-    guestName: 'Sunita Mehra',
-    phone: '+91 98101 99887',
-    members: 1,
-    podId: 8,
-    podName: 'Pod 08 (Upper)',
-    checkInDate: getRelativeDateString(-22),
-    checkOutDate: getRelativeDateString(-20),
-    durationNights: 2,
-    amountPaid: 1000,
-    status: 'Checked-Out',
-    originCity: 'Delhi NCR',
-    idProofType: 'Aadhaar Verified',
-    timestamp: new Date(Date.now() - 20 * 86400000).toISOString(),
-  }
-];
+// Clean history starts with zero dummy data - populated as real guests are checked in/out or logged by host
+const DEFAULT_HISTORY: GuestHistoryRecord[] = [];
 
 const DEFAULT_SECTIONS: SectionVisibilityMap = {
   curtainSimulator: true,
@@ -322,6 +183,7 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true };
   }, [state, saveState]);
 
+  // Check-in guest to a specific bunk
   const checkInGuest = useCallback((podId: number, guestData: { name: string; phone: string; checkIn: string; checkOut: string; members: number; notes?: string }) => {
     const updatedBunks = state.bunks.map((bunk) => {
       if (bunk.id === podId) {
@@ -341,6 +203,7 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
     saveState(updatedState);
   }, [state, saveState]);
 
+  // Check-out guest: frees up bunk and moves record to history
   const checkOutGuest = useCallback((podId: number) => {
     const targetBunk = state.bunks.find((b) => b.id === podId);
     let newHistoryRecord: GuestHistoryRecord | null = null;
@@ -407,6 +270,74 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, [state, saveState]);
 
+  // Host template action: Add a new pod directly from dashboard
+  const addPod = useCallback((podData: { name: string; tier: 'Lower' | 'Upper'; type?: string }) => {
+    const nextId = state.bunks.length > 0 ? Math.max(...state.bunks.map((b) => b.id)) + 1 : 1;
+    const newPod: BunkPod = {
+      id: nextId,
+      name: podData.name.trim() || `Pod ${nextId < 10 ? '0' + nextId : nextId}`,
+      tier: podData.tier,
+      type: podData.type?.trim() || `${podData.tier} Bunk Sanctuary`,
+      status: 'available',
+    };
+
+    saveState({
+      ...state,
+      bunks: [...state.bunks, newPod],
+    });
+  }, [state, saveState]);
+
+  // Host action: Delete a pod
+  const deletePod = useCallback((podId: number) => {
+    saveState({
+      ...state,
+      bunks: state.bunks.filter((b) => b.id !== podId),
+    });
+  }, [state, saveState]);
+
+  // Host template action: Add a historical guest record manually
+  const addHistoricalRecord = useCallback((record: { 
+    guestName: string; 
+    phone: string; 
+    podName: string; 
+    members: number; 
+    checkInDate: string; 
+    checkOutDate: string; 
+    durationNights: number; 
+    amountPaid: number; 
+    originCity?: string; 
+    idProofType?: string; 
+  }) => {
+    const newRecord: GuestHistoryRecord = {
+      id: `gst-hist-${Date.now()}`,
+      guestName: record.guestName.trim(),
+      phone: record.phone.trim(),
+      members: record.members || 1,
+      podId: 0,
+      podName: record.podName,
+      checkInDate: record.checkInDate,
+      checkOutDate: record.checkOutDate,
+      durationNights: record.durationNights || 1,
+      amountPaid: record.amountPaid || 0,
+      status: 'Checked-Out',
+      originCity: record.originCity?.trim() || 'Touring Meghalaya',
+      idProofType: record.idProofType?.trim() || 'Verified on Entry',
+      timestamp: new Date().toISOString(),
+    };
+
+    saveState({
+      ...state,
+      history: [newRecord, ...state.history],
+    });
+  }, [state, saveState]);
+
+  const deleteHistoricalRecord = useCallback((id: string) => {
+    saveState({
+      ...state,
+      history: state.history.filter((h) => h.id !== id),
+    });
+  }, [state, saveState]);
+
   const toggleSection = useCallback((sectionKey: keyof SectionVisibilityMap) => {
     const updatedState: DormState = {
       ...state,
@@ -470,7 +401,7 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const bookedCount = state.bunks.filter((b) => b.status === 'booked').length;
     const maintenanceCount = state.bunks.filter((b) => b.status === 'maintenance').length;
     const availableCount = state.bunks.filter((b) => b.status === 'available').length;
-    const occupancyPercent = Math.round((bookedCount / totalBunks) * 100);
+    const occupancyPercent = totalBunks > 0 ? Math.round((bookedCount / totalBunks) * 100) : 0;
 
     return {
       totalBunks,
@@ -492,6 +423,10 @@ export const DormProvider: React.FC<{ children: React.ReactNode }> = ({ children
         checkInGuest,
         checkOutGuest,
         setBunkStatus,
+        addPod,
+        deletePod,
+        addHistoricalRecord,
+        deleteHistoricalRecord,
         toggleSection,
         updateAnnouncement,
         addPhoto,
