@@ -129,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
             </div>
 
             <a
-              href="#booking"
+              href="#/book"
               className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest font-semibold px-4 py-2.5 rounded bg-[#123B2A] text-[#F7F4EC] hover:bg-[#0A241A] transition-all duration-200 shadow-sm hover:shadow active:scale-[0.98]"
             >
               Book Now
@@ -142,7 +142,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, isMobileMenuOp
             {state.sectionVisibility.soundscape && <Soundscape isScrolled={isScrolled} />}
 
             <a
-              href="#booking"
+              href="#/book"
               className="text-[11px] font-medium px-2 py-1 rounded border border-[#C89A3D]/40 bg-[#C89A3D]/10 text-[#C89A3D]"
             >
               ₹{state.pricePerNight}/nt

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Footprints, MapPin, ArrowUpRight, Compass, ShieldCheck, Car, Coffee, Trees } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/businessData';
 
@@ -249,7 +249,7 @@ export const WalkabilityRadar: React.FC = () => {
               </a>
 
               <a
-                href="#booking"
+                href="#/book"
                 className="w-full inline-flex items-center justify-center gap-1 py-3 px-4 rounded-xl bg-transparent border border-[#123B2A]/25 text-[#123B2A] text-xs font-semibold uppercase tracking-wider hover:bg-[#123B2A]/5 transition-colors"
               >
                 <span>Book Bunk &bull; ₹500</span>

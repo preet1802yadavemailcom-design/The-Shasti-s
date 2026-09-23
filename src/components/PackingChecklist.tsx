@@ -198,8 +198,8 @@ export const PackingChecklist: React.FC = () => {
         {/* Bottom Booking Connection */}
         <div className="mt-8 text-center text-xs text-[#4F5E56]">
           Pack light, sleep in private curtained comfort, and explore Shillong from ₹500/night. &bull;{' '}
-          <a href="#booking" className="font-bold text-[#123B2A] hover:text-[#C89A3D] underline underline-offset-4">
-            Reserve your bunk on WhatsApp &rarr;
+          <a href="#/book" className="font-bold text-[#123B2A] hover:text-[#C89A3D] underline underline-offset-4">
+            Reserve your bunk pod &rarr;
           </a>
         </div>
 

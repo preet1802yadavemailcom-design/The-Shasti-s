@@ -139,10 +139,10 @@ export const ValueComparison: React.FC = () => {
         {/* Bottom Booking Guarantee */}
         <div className="mt-10 text-center">
           <a
-            href="#booking"
+            href="#/book"
             className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] font-semibold px-8 py-4 rounded bg-[#123B2A] text-[#F7F4EC] hover:bg-[#0A241A] transition-all duration-200 shadow-md hover:shadow-lg"
           >
-            <span>Book A ₹500 Curtained Bunk on WhatsApp</span>
+            <span>Book A ₹500 Curtained Bunk Pod</span>
             <ArrowUpRight className="w-4 h-4 text-[#C89A3D]" />
           </a>
         </div>

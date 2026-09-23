@@ -251,7 +251,7 @@ export const Amenities: React.FC = () => {
           </div>
 
           <a
-            href="#booking"
+            href="#/book"
             className="text-xs uppercase tracking-widest font-bold text-[#123B2A] hover:text-[#C89A3D] transition-colors shrink-0 underline underline-offset-4"
           >
             Check Bed Availability &rarr;

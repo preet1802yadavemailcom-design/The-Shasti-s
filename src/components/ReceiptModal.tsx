@@ -81,12 +81,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#05130D]/85 backdrop-blur-md overflow-y-auto animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#05130D]/85 backdrop-blur-md overflow-y-auto animate-in fade-in print:p-0 print:bg-white print:static print:overflow-visible"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-title"
     >
-      <div className="relative w-full max-w-2xl bg-[#F7F4EC] text-[#1C2923] rounded-2xl shadow-2xl border border-[#C89A3D]/40 overflow-hidden my-auto">
+      <div className="relative w-full max-w-2xl bg-[#F7F4EC] text-[#1C2923] rounded-2xl shadow-2xl border border-[#C89A3D]/40 overflow-hidden my-auto print:border print:border-black/50 print:rounded-lg print:shadow-none print:max-w-none print:w-full print:my-0 print:bg-white">
         
         {/* Top Control Bar (Hidden on Print) */}
         <div className="print:hidden flex items-center justify-between px-5 py-3.5 bg-[#0A241A] text-[#F7F4EC] border-b border-[#C89A3D]/30">
@@ -118,10 +118,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
 
         {/* Printable Receipt Paper Container */}
-        <div id="printable-receipt" className="p-6 sm:p-9 font-sans">
+        <div id="printable-receipt" className="p-5 sm:p-7 print:p-4 font-sans print:text-black print:bg-white">
           
           {/* Header & Logo */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b-2 border-dashed border-[#123B2A]/20">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b-2 border-dashed border-[#123B2A]/20 print:border-black/30">
             <div>
               <div className="text-[10px] uppercase font-mono tracking-[0.25em] text-[#C89A3D] font-bold">
                 Boutique Dormitory &bull; Shillong
@@ -157,10 +157,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
 
           {/* Guest & Reservation Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-b border-[#123B2A]/15 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 print:py-3 print:gap-3 border-b border-[#123B2A]/15 print:border-black/20 text-xs">
             
             {/* Guest Details */}
-            <div className="space-y-2.5 p-3.5 rounded-xl bg-[#ECE7DA]/70 border border-[#123B2A]/10">
+            <div className="space-y-2.5 print:space-y-1 p-3.5 print:p-2.5 rounded-xl bg-[#ECE7DA]/70 print:bg-gray-50 border border-[#123B2A]/10 print:border-gray-200">
               <div className="text-[10px] uppercase tracking-wider font-bold text-[#4F5E56]">
                 Guest Information
               </div>
@@ -179,7 +179,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             </div>
 
             {/* Stay Dates */}
-            <div className="space-y-2.5 p-3.5 rounded-xl bg-[#ECE7DA]/70 border border-[#123B2A]/10">
+            <div className="space-y-2.5 print:space-y-1 p-3.5 print:p-2.5 rounded-xl bg-[#ECE7DA]/70 print:bg-gray-50 border border-[#123B2A]/10 print:border-gray-200">
               <div className="text-[10px] uppercase tracking-wider font-bold text-[#4F5E56]">
                 Stay Timeline
               </div>
@@ -191,7 +191,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 <span className="text-[#4F5E56]">Check-out:</span>
                 <span className="font-bold text-[#0A241A]">{receipt.checkOutDate}</span>
               </div>
-              <div className="flex items-center justify-between pt-1 border-t border-[#123B2A]/10">
+              <div className="flex items-center justify-between pt-1 border-t border-[#123B2A]/10 print:border-gray-200">
                 <span className="text-[#4F5E56]">Duration:</span>
                 <span className="font-bold text-[#C89A3D]">{receipt.nights} Night{receipt.nights > 1 ? 's' : ''}</span>
               </div>
@@ -200,7 +200,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
 
           {/* Pods Allocated */}
-          <div className="py-4 border-b border-[#123B2A]/15 text-xs">
+          <div className="py-4 print:py-2.5 border-b border-[#123B2A]/15 print:border-black/20 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <span className="text-[10px] uppercase tracking-wider font-bold text-[#4F5E56]">
                 Assigned Pod(s) &amp; Facilities
@@ -214,7 +214,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 receipt.podNames.map((name) => (
                   <span 
                     key={name} 
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#123B2A] text-[#F7F4EC] font-mono font-bold text-xs shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 print:py-0.5 rounded-lg bg-[#123B2A] text-[#F7F4EC] font-mono font-bold text-xs shadow-xs"
                   >
                     <Bed className="w-3 h-3 text-[#C89A3D]" />
                     <span>{name}</span>
@@ -229,16 +229,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
 
           {/* Charges Table */}
-          <div className="py-4 border-b-2 border-dashed border-[#123B2A]/20 text-xs">
-            <div className="flex justify-between py-1 text-[#4F5E56]">
+          <div className="py-4 print:py-2.5 border-b-2 border-dashed border-[#123B2A]/20 print:border-black/30 text-xs">
+            <div className="flex justify-between py-1 print:py-0.5 text-[#4F5E56]">
               <span>Bunk Accommodation ({receipt.members} Pod{receipt.members > 1 ? 's' : ''} &times; {receipt.nights} Night{receipt.nights > 1 ? 's' : ''} @ ₹{receipt.ratePerNight}/night)</span>
               <span className="font-mono font-semibold text-[#0A241A]">₹{receipt.subtotal.toLocaleString('en-IN')}</span>
             </div>
-            <div className="flex justify-between py-1 text-[#4F5E56]">
+            <div className="flex justify-between py-1 print:py-0.5 text-[#4F5E56]">
               <span>Taxes &amp; Extra Surcharges</span>
               <span className="font-mono font-semibold text-[#0F6030]">₹0.00 (Zero Hidden Fees)</span>
             </div>
-            <div className="flex justify-between items-center pt-3 mt-2 border-t border-[#123B2A]/15">
+            <div className="flex justify-between items-center pt-2.5 print:pt-1.5 mt-2 border-t border-[#123B2A]/15 print:border-gray-200">
               <div>
                 <div className="font-serif text-base sm:text-lg font-bold text-[#0A241A]">
                   Total Amount Paid / Reserved
@@ -247,14 +247,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                   Method: {receipt.paymentMethod}
                 </div>
               </div>
-              <div className="font-serif text-2xl font-bold text-[#0A241A] text-right">
+              <div className="font-serif text-2xl print:text-xl font-bold text-[#0A241A] text-right">
                 ₹{receipt.totalAmount.toLocaleString('en-IN')}
               </div>
             </div>
           </div>
 
           {/* Police Station Compliance & QR Footer */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 print:pt-2.5">
             <div className="flex items-center gap-3">
               <div className="p-1.5 bg-white rounded-lg border border-[#123B2A]/20 shadow-xs shrink-0">
                 <img 

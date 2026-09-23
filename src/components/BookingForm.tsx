@@ -249,6 +249,14 @@ export const BookingForm: React.FC = () => {
             Choose direct instant web booking to generate your verified tourist receipt immediately, or connect 1-on-1 with our host on WhatsApp. Flat ₹{state.pricePerNight || 500}/night.
           </p>
 
+          {/* Quick link to standalone dedicated page */}
+          <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#123B2A]/5 border border-[#123B2A]/15 text-xs text-[#123B2A]">
+            <span>Prefer a clean, dedicated booking flow?</span>
+            <a href="#/book" className="font-bold text-[#C89A3D] hover:underline inline-flex items-center gap-1">
+              Open Dedicated Booking Page <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
           {/* Quick Date Presets */}
           <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
             <span className="text-xs text-[#4F5E56] font-medium mr-1">Quick Presets:</span>

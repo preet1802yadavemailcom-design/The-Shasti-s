@@ -40,10 +40,10 @@ export const FinalCTA: React.FC = () => {
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
           <a
-            href="#booking"
+            href="#/book"
             className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 text-xs uppercase tracking-[0.2em] font-semibold px-8 py-4 rounded bg-[#C89A3D] text-[#071912] hover:bg-[#E0B45C] transition-all duration-200 shadow-lg active:scale-[0.98]"
           >
-            <span>Book on WhatsApp</span>
+            <span>Book Your Stay &bull; ₹500</span>
             <ArrowUpRight className="w-4 h-4 text-[#071912]" />
           </a>
 

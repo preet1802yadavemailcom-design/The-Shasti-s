@@ -4,6 +4,7 @@ import { useDorm } from './context/useDorm';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminDashboard } from './components/admin/AdminDashboard';
+import { BookingPage } from './components/BookingPage';
 import { Navbar } from './components/Navbar';
 import { MobileMenu } from './components/MobileMenu';
 import { Hero } from './components/Hero';
@@ -44,6 +45,18 @@ function MainContent() {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
+
+  // Dedicated Booking Page Route Handler (Zero confusion, standalone dedicated experience)
+  if (currentHash === '#/book' || currentHash.startsWith('#/book')) {
+    return (
+      <BookingPage
+        onBack={() => {
+          window.location.hash = '';
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
+  }
 
   // Admin Route Handler
   if (currentHash === '#/admin' || currentHash.startsWith('#/admin')) {

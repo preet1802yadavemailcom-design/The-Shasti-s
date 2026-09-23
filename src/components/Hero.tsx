@@ -105,7 +105,7 @@ export const Hero: React.FC = () => {
             className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto mb-10"
           >
             <a
-              href="#booking"
+              href="#/book"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs uppercase tracking-[0.2em] font-semibold px-8 py-4 rounded bg-[#C89A3D] text-[#071912] hover:bg-[#E0B45C] transition-all duration-200 shadow-xl hover:shadow-2xl active:scale-[0.98]"
             >
               <span>Book Your Stay &bull; ₹{state.pricePerNight}</span>

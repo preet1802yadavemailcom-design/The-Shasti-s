@@ -41,7 +41,7 @@ export const Footer: React.FC = () => {
                 { label: 'Amenities', href: '#amenities' },
                 { label: 'Shillong Experience', href: '#experience' },
                 { label: 'Location & Map', href: '#location' },
-                { label: 'Book on WhatsApp', href: '#booking' },
+                { label: 'Book Your Stay (Web & WhatsApp)', href: '#/book' },
               ].map((link) => (
                 <li key={link.label}>
                   <a

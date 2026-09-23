@@ -223,7 +223,7 @@ export const BunkExplorer: React.FC = () => {
             {/* Direct Booking Callout */}
             <div className="pt-3">
               <a
-                href="#booking"
+                href="#/book"
                 className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-[#C89A3D] text-[#071912] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#E0B45C] transition-colors shadow-md"
               >
                 <span>Reserve Your Bunk Pod Now</span>

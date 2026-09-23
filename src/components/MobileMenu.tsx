@@ -107,7 +107,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose }) => {
         {/* Bottom Actions & Contact */}
         <div className="pt-6 border-t border-[#123B2A]/10 space-y-3">
           <a
-            href="#booking"
+            href="#/book"
             onClick={onClose}
             className="w-full inline-flex items-center justify-center gap-2 text-xs uppercase tracking-widest font-semibold py-3.5 px-4 rounded bg-[#123B2A] text-[#F7F4EC] hover:bg-[#0A241A] transition-colors shadow-sm"
           >

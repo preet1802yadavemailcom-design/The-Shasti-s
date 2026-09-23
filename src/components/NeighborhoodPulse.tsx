@@ -146,7 +146,7 @@ export const NeighborhoodPulse: React.FC = () => {
               </div>
 
               <a
-                href="#booking"
+                href="#/book"
                 className="inline-flex items-center gap-1 text-xs uppercase tracking-widest font-bold text-[#123B2A] hover:text-[#C89A3D] transition-colors"
               >
                 <span>Reserve Stay</span>

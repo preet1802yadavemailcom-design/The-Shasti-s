@@ -231,7 +231,7 @@ export const BunkFloorplan: React.FC = () => {
             </div>
 
             <a
-              href="#booking"
+              href="#/book"
               className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl text-xs font-semibold uppercase tracking-[0.18em] transition-colors shadow-md ${
                 selectedPod.status === 'Reserved'
                   ? 'bg-[#4F5E56] text-[#F7F4EC] hover:bg-[#1C2923]'
