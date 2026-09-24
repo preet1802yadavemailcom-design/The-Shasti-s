@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   BedDouble, 
   ExternalLink, 
@@ -24,14 +24,15 @@ import {
 } from 'lucide-react';
 import { useDorm } from '../../context/useDorm';
 import { ReceiptModal } from '../ReceiptModal';
+import { AdminOverview } from './AdminOverview';
 import type { GalleryPhoto } from '../../types';
-import type { BookingReceipt, BunkPod } from '../../types/dorm';
+import type { BookingReceipt, BunkPod, AdminTabType } from '../../types/dorm';
 
 interface AdminDashboardProps {
   onBackToPublic: () => void;
 }
 
-type TabType = 'inventory' | 'history' | 'media' | 'visibility' | 'broadcast' | 'security';
+type TabType = AdminTabType;
 
 function generateDeterministicFolio(seed: string): string {
   let hash = 0;
@@ -66,7 +67,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
     stats 
   } = useDorm();
 
-  const [activeTab, setActiveTab] = useState<TabType>('inventory');
+  const getTabFromHash = (): TabType => {
+    const hash = window.location.hash.toLowerCase();
+    if (hash.includes('/bunk') || hash.includes('/inventory') || hash.includes('/pods')) return 'inventory';
+    if (hash.includes('/history') || hash.includes('/ledger') || hash.includes('/guest')) return 'history';
+    if (hash.includes('/media') || hash.includes('/photo')) return 'media';
+    if (hash.includes('/visibility') || hash.includes('/section')) return 'visibility';
+    if (hash.includes('/broadcast') || hash.includes('/notice') || hash.includes('/announcement')) return 'broadcast';
+    if (hash.includes('/security') || hash.includes('/password')) return 'security';
+    return 'overview';
+  };
+
+  const [activeTab, setActiveTabState] = useState<TabType>(getTabFromHash);
+
+  const handleTabChange = (tab: TabType) => {
+    setActiveTabState(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const targetHash = activeTab === 'overview' ? '#/admin' : `#/admin/${activeTab}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveTabState(getTabFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   // Check-In Modal State
   const [checkInPodId, setCheckInPodId] = useState<number | null>(null);
@@ -462,19 +494,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
       </header>
 
       {/* Main Tabs Navigation */}
-      <nav className="bg-[#071912] border-b border-white/10 px-4 sm:px-8 py-2 sticky top-[61px] z-30 overflow-x-auto">
+      <nav className="bg-[#071912] border-b border-white/10 px-4 sm:px-8 py-2 sticky top-[61px] z-30 overflow-x-auto shadow-sm">
         <div className="max-w-7xl mx-auto flex items-center gap-1 sm:gap-2 min-w-max">
           {[
-            { id: 'inventory', label: `🛏️ Live Bunks (${state.bunks.length} Pods)`, badge: `${stats.availableCount} free` },
-            { id: 'history', label: '📊 Guest Ledger & Past Stays', badge: `${state.history.length}` },
-            { id: 'media', label: '🖼️ Gallery Media CMS', badge: `${state.photos.length}` },
-            { id: 'visibility', label: '🎛️ Section Visibility (No-Code)' },
-            { id: 'broadcast', label: '📢 Mountain Broadcast' },
-            { id: 'security', label: '🔒 Password & Security' },
+            { id: 'overview' as const, label: '📊 Dashboard Overview', badge: undefined },
+            { id: 'inventory' as const, label: `🛏️ Live Bunks (${state.bunks.length} Pods)`, badge: `${stats.availableCount} free` },
+            { id: 'history' as const, label: '📜 Guest Ledger & Sadar PS', badge: `${state.history.length}` },
+            { id: 'media' as const, label: '🖼️ Gallery Media CMS', badge: `${state.photos.length}` },
+            { id: 'visibility' as const, label: '🎛️ Section Visibility (No-Code)', badge: undefined },
+            { id: 'broadcast' as const, label: '📢 Mountain Broadcast', badge: state.announcement.active ? 'Active' : undefined },
+            { id: 'security' as const, label: '🔒 Password & Security', badge: undefined },
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as TabType)}
+              onClick={() => handleTabChange(tab.id)}
               type="button"
               className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2 cursor-pointer ${
                 activeTab === tab.id
@@ -502,6 +535,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
       {/* Dashboard Body Container */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-8">
         
+        {/* ==================== TAB 0: EXECUTIVE OVERVIEW (DASHBOARD) ==================== */}
+        {activeTab === 'overview' && (
+          <AdminOverview
+            onOpenCheckIn={(podId) => setCheckInPodId(podId)}
+            onCheckOut={handleCheckOutWithFarewell}
+            onOpenReceipt={openReceiptForGuest}
+            onNavigateTab={handleTabChange}
+            onOpenAddHistory={() => setIsAddHistoryOpen(true)}
+          />
+        )}
+
         {/* ==================== TAB 1: LIVE INVENTORY ==================== */}
         {activeTab === 'inventory' && (
           <div className="space-y-6 animate-in fade-in duration-200">

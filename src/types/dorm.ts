@@ -103,3 +103,5 @@ export interface DormState {
   pricePerNight: number;
 }
 
+export type AdminTabType = 'overview' | 'inventory' | 'history' | 'media' | 'visibility' | 'broadcast' | 'security';
+
